@@ -9,17 +9,35 @@ public static partial class TextbookFractionParser
     public abstract record Node;
     public sealed record Number(string Text) : Node;
     public sealed record Binary(string Operator, Node Left, Node Right) : Node;
-    public sealed record Group(Node Content) : Node;
+    public sealed record Group(Node Content, char Opening = '(') : Node
+    {
+        public char Closing => MatchingBracket(Opening);
+    }
     public sealed record Unary(string Operator, Node Content) : Node;
-    public sealed record Mixed(Number Whole, Number Numerator, Number Denominator) : Node;
+    public sealed record Suffix(char Operator, Node Content) : Node;
+    public sealed record Mixed(Number Whole, Number Numerator, Number Denominator, bool IsTemplate = false) : Node;
+    public sealed record Radical(Node? Degree, Node Radicand) : Node;
     public sealed record Fragment(string Text, Node? Math = null);
 
     public static bool ContainsFraction(Node node) => node switch
     {
-        Binary { Operator: "/" } or Mixed => true,
+        Binary { Operator: "/" or "⁄" } or Mixed => true,
         Binary binary => ContainsFraction(binary.Left) || ContainsFraction(binary.Right),
         Group group => ContainsFraction(group.Content),
         Unary unary => ContainsFraction(unary.Content),
+        Suffix suffix => ContainsFraction(suffix.Content),
+        Radical radical => ContainsFraction(radical.Radicand) ||
+            (radical.Degree is not null && ContainsFraction(radical.Degree)),
+        _ => false
+    };
+
+    private static bool ContainsMathLayout(Node node) => node switch
+    {
+        Radical or Binary { Operator: "/" or "⁄" } or Mixed => true,
+        Binary binary => ContainsMathLayout(binary.Left) || ContainsMathLayout(binary.Right),
+        Group group => ContainsMathLayout(group.Content),
+        Unary unary => ContainsMathLayout(unary.Content),
+        Suffix suffix => ContainsMathLayout(suffix.Content),
         _ => false
     };
 
@@ -35,8 +53,8 @@ public static partial class TextbookFractionParser
             // Closing prose punctuation can follow a fraction inside a parenthetical sentence.
             while (text.EndsWith(')') && text.Count(character => character == ')') > text.Count(character => character == '('))
                 text = text[..^1].TrimEnd();
-            if (!text.Contains('/') || DateRegex().IsMatch(text) ||
-                !TryParseCore(text, bindFractionOperands: true, out Node? node) || !ContainsFraction(node!)) continue;
+            if (text.IndexOfAny(['/', '⁄', '√', '∛']) < 0 || DateRegex().IsMatch(text) ||
+                !TryParseCore(text, bindFractionOperands: true, out Node? node) || !ContainsMathLayout(node!)) continue;
             if (match.Index > plainStart) result.Add(new(line[plainStart..match.Index]));
             result.Add(new(text, node));
             plainStart = match.Index + text.Length;
@@ -48,6 +66,8 @@ public static partial class TextbookFractionParser
 
     public static bool TryParse(string expression, out Node? node)
         => TryParseCore(expression, bindFractionOperands: false, out node);
+
+    private static char MatchingBracket(char opening) => opening switch { '[' => ']', '{' => '}', _ => ')' };
 
     private static bool TryParseCore(string expression, bool bindFractionOperands, out Node? node)
     {
@@ -103,14 +123,22 @@ public static partial class TextbookFractionParser
         private bool TryReadProduct(out Node? node)
         {
             node = null;
-            if (!TryReadPrimary(out var left)) return false;
-            while (Peek() is '*' or '×' or '/' or '÷')
+            if (!TryReadFactor(out var left)) return false;
+            while (Peek() is '*' or '×' or '/' or '⁄' or '÷')
             {
                 string op = text[Position++].ToString();
-                if (!TryReadPrimary(out var right)) return false;
+                if (!TryReadFactor(out var right)) return false;
                 left = new Binary(op, left!, right!);
             }
             node = left;
+            return true;
+        }
+
+        private bool TryReadFactor(out Node? node)
+        {
+            if (!TryReadPrimary(out node)) return false;
+            if (Peek() is '%' or '²' or '³')
+                node = new Suffix(text[Position++], node!);
             return true;
         }
 
@@ -127,11 +155,30 @@ public static partial class TextbookFractionParser
                     node = new Unary(op, operand!);
                     return true;
                 }
+                if (Peek() is '√' or '∛')
+                {
+                    char symbol = text[Position++];
+                    Node? degree = symbol == '∛' ? new Number("3") : null;
+                    if (symbol == '√' && Take('[') &&
+                        (!TryReadRelation(out degree) || !Take(']'))) return false;
+                    if (!Take('(') || !TryReadRelation(out var radicand) || !Take(')')) return false;
+                    node = new Radical(degree, radicand!);
+                    return true;
+                }
                 if (Peek() is '(' or '[' or '{')
                 {
-                    char closing = text[Position++] switch { '(' => ')', '[' => ']', _ => '}' };
-                    if (!TryReadRelation(out var content) || !Take(closing)) return false;
-                    node = new Group(content!);
+                    char opening = text[Position++];
+                    if (!TryReadRelation(out var content) || !Take(MatchingBracket(opening))) return false;
+                    // The fraction key adds one grouping layer to the whole fraction and to each operand.
+                    node = opening == '(' ? content switch
+                    {
+                        Binary { Operator: "⁄", Left: Group { Opening: '(' } numerator,
+                            Right: Group { Opening: '(' } denominator } => new Binary("/", numerator.Content, denominator.Content),
+                        Mixed { IsTemplate: true } mixed => mixed with { IsTemplate = false },
+                        Unary { Content: Mixed { IsTemplate: true } mixed } unary =>
+                            unary with { Content = mixed with { IsTemplate = false } },
+                        _ => new Group(content!, opening)
+                    } : new Group(content!, opening);
                     return true;
                 }
                 if (Take('?')) { node = new Number("?"); return true; }
@@ -142,13 +189,14 @@ public static partial class TextbookFractionParser
                 if (Position > afterWhole && Peek() is >= '0' and <= '9')
                 {
                     if (!TryReadNumber(out var numerator)) return false;
-                    if (Take('/'))
+                    if (Peek() is '/' or '⁄')
                     {
+                        bool isTemplate = text[Position++] == '⁄';
                         if (!TryReadNumber(out var denominator)) return false;
                         if (Integer(whole!.Text, out _) && Integer(numerator!.Text, out var n) &&
                             Integer(denominator!.Text, out var d) && n > 0 && n < d)
                         {
-                            node = new Mixed(whole, numerator, denominator);
+                            node = new Mixed(whole, numerator, denominator, isTemplate);
                             return true;
                         }
                     }
@@ -194,7 +242,7 @@ public static partial class TextbookFractionParser
 
     // Commas followed by whitespace and keyboard arrows separate list items.
     // Keep -> in plain text, rather than parsing it as subtraction then comparison.
-    [GeneratedRegex(@"(?<![\p{L}\p{N}_])(?:[+\-−(\[{]*[0-9])(?:[0-9\s.()\[\]{}+−*/×÷=<?≈]|-(?!>)|(?<!-)>|,(?=[0-9]))*", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\p{L}\p{N}_])(?:[+\-−(\[{]*[0-9√∛])(?:[0-9√∛\s.()\[\]{}+−*/⁄×÷%²³=<?≈]|-(?!>)|(?<!-)>|,(?=[0-9]))*", RegexOptions.CultureInvariant)]
     private static partial Regex MathRunRegex();
     [GeneratedRegex(@"^\d{1,2}/\d{1,2}/\d{4}$", RegexOptions.CultureInvariant)]
     private static partial Regex DateRegex();

@@ -82,19 +82,19 @@ public sealed class TextbookRadicalStrokeView : GraphicsView
                 new PathF();
 
             radical.MoveTo(
-                1.25f * scale,
+                1.25f,
                 checkY);
 
             radical.LineTo(
-                4.25f * scale,
+                4.25f,
                 checkY);
 
             radical.LineTo(
-                8f * scale,
+                8f,
                 bottom);
 
             radical.LineTo(
-                15f * scale,
+                15f,
                 top);
 
             // Dấu móc và gạch ngang nằm trong cùng PathF nên luôn nối liền,
@@ -110,8 +110,7 @@ public sealed class TextbookRadicalStrokeView : GraphicsView
                 LineColor;
 
             canvas.StrokeSize =
-                2.2f *
-                scale;
+                2.2f;
 
             canvas.StrokeLineCap =
                 LineCap.Round;

@@ -4,6 +4,9 @@ using MathSolver.Models;
 using MathSolver.Numerics;
 using MathSolver.Services;
 using MathSolver.Services.Core;
+#if ANDROID
+using MathSolver.Platforms.Android;
+#endif
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -111,6 +114,10 @@ public partial class CalculationPage : ContentPage
     private decimal _currentDivisionDividend;
     private decimal _currentDivisionDivisor;
 
+#if ANDROID
+    private readonly AndroidMathKeypad _arithmeticKeypad;
+#endif
+
     public CalculationPage()
     {
         InitializeComponent();
@@ -118,6 +125,9 @@ public partial class CalculationPage : ContentPage
         OperationButtonsGrid.SizeChanged += (_, _) => UpdateArithmeticInputLayout(Width);
 
 #if ANDROID
+        _arithmeticKeypad = new AndroidMathKeypad(ArithmeticExpressionEditor, ArithmeticInputScrollView,
+            FormatArithmeticExpressionWhileTyping);
+        ArithmeticKeypadHost.Content = _arithmeticKeypad;
         _androidSubTabSwipe = new AndroidSubTabSwipeNavigator(
             CalculationSubTabContentHost,
             () => (int)_selectedSubTab,
@@ -523,7 +533,7 @@ public partial class CalculationPage : ContentPage
 
         UpdateArithmeticInputModeUi();
         HideMessages();
-        ArithmeticExpressionEditor.Focus();
+        FocusArithmeticExpression();
     }
 
     private void SelectOperation(ArithmeticOperation operation)
@@ -579,7 +589,20 @@ public partial class CalculationPage : ContentPage
         ExpressionInputPanel.IsVisible = _isExpressionMode;
         NumberInputTitleLabel.IsVisible = !_isExpressionMode;
         ExpressionInputTitleLabel.IsVisible = _isExpressionMode;
+        NumberTypeButtonsGrid.IsVisible = !_isExpressionMode;
+#if ANDROID
+        if (!_isExpressionMode) _arithmeticKeypad.Close();
+#endif
         UpdateArithmeticExpressionPreview();
+    }
+
+    private void FocusArithmeticExpression()
+    {
+#if ANDROID
+        _arithmeticKeypad.FocusInput();
+#else
+        ArithmeticExpressionEditor.Focus();
+#endif
     }
 
     private void OnCalculateClicked(object? sender, EventArgs e)
@@ -665,31 +688,21 @@ public partial class CalculationPage : ContentPage
 
         try
         {
-            if (_selectedNumberType == NumberInputType.Integer)
-            {
-                IntegerExpressionResult evaluation =
-                    _arithmeticEngine.EvaluateIntegerExpression(expression);
+            IntegerExpressionResult evaluation =
+                _arithmeticEngine.EvaluateWholeNumberExpression(expression);
 
-                string resultText =
-                    FormatIntegerExpressionResultForDisplay(
-                        evaluation.ResultNumerator,
-                        evaluation.ResultDenominator);
-
-                ShowArithmeticExpressionResult(
-                    evaluation.NormalizedExpression,
-                    resultText,
-                    evaluation.Steps);
-
-                return;
-            }
-
-            DecimalExpressionResult decimalEvaluation =
-                _arithmeticEngine.EvaluateDecimalExpression(expression);
+            string resultText =
+                FormatIntegerExpressionResultForDisplay(
+                    evaluation.ResultNumerator,
+                    evaluation.ResultDenominator);
 
             ShowArithmeticExpressionResult(
-                decimalEvaluation.NormalizedExpression,
-                FormatNumberForDisplay(decimalEvaluation.Result),
-                decimalEvaluation.Steps);
+                evaluation.NormalizedExpression,
+                resultText,
+                evaluation.Steps);
+#if ANDROID
+            _arithmeticKeypad.Close();
+#endif
         }
         catch (ArithmeticExpressionException exception)
         {
@@ -697,7 +710,7 @@ public partial class CalculationPage : ContentPage
                 GetArithmeticExpressionErrorMessage(
                     exception.Error));
 
-            ArithmeticExpressionEditor.Focus();
+            FocusArithmeticExpression();
         }
     }
 
@@ -2564,7 +2577,7 @@ public partial class CalculationPage : ContentPage
 
         if (_isExpressionMode)
         {
-            ArithmeticExpressionEditor.Focus();
+            FocusArithmeticExpression();
         }
         else
         {
@@ -2662,7 +2675,7 @@ public partial class CalculationPage : ContentPage
 
         if (_isExpressionMode)
         {
-            ArithmeticExpressionEditor.Focus();
+            FocusArithmeticExpression();
         }
         else
         {
@@ -2794,12 +2807,11 @@ public partial class CalculationPage : ContentPage
     private void UpdateArithmeticExpressionPreview()
     {
         if (ArithmeticExpressionPreview is null) return;
-        bool hasText = !string.IsNullOrWhiteSpace(_arithmeticExpressionRawText);
+        bool hasText = !string.IsNullOrWhiteSpace(_arithmeticExpressionRawText) &&
+            _arithmeticExpressionRawText.IndexOfAny(['√', '∛', '.', ',']) < 0;
         ArithmeticExpressionPreview.IsVisible = hasText;
         // Format only; incomplete input is normal during typing. Keep the raw
         // value independent of the editor's scientific display on focus loss.
-        // Here '/' means ordinary division, so show ÷ rather than a stacked
-        // fraction that could suggest a different grouping of chained divisions.
         ArithmeticExpressionPreview.Expression = hasText
             ? FormatArithmeticExpressionWhileTyping(_arithmeticExpressionRawText)
                 .Replace('*', '×').Replace('x', '×').Replace('X', '×')
@@ -3034,12 +3046,7 @@ public partial class CalculationPage : ContentPage
 
     private static string RemoveArithmeticExpressionGrouping(
         string text)
-    {
-        return text.Replace(
-            ",",
-            string.Empty,
-            StringComparison.Ordinal);
-    }
+        => BasicArithmeticEngine.RemoveWholeNumberGrouping(text);
 
     private void UpdateNumberTypeButtonStyles()
     {

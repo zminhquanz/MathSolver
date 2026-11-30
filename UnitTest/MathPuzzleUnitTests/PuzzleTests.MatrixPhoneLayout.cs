@@ -1,4 +1,5 @@
 using MathSolver.Controls;
+using MathSolver.Services;
 
 namespace MathSolver.Tests;
 
@@ -6,6 +7,11 @@ internal static partial class PuzzleTests
 {
     public static void CheckMatrixPhoneCellLayout()
     {
+        if (!MatrixPresentationPolicy.UseTwoRowPhoneToolbar(336, 1)
+            || MatrixPresentationPolicy.UseTwoRowPhoneToolbar(440, 1)
+            || !MatrixPresentationPolicy.UseTwoRowPhoneToolbar(440, 1.6)
+            || MatrixPresentationPolicy.UseTwoRowPhoneToolbar(720, 1.6))
+            throw new Exception("Phone toolbar must reserve room for all matrix tabs and tools at the current text scale.");
         foreach (double scale in new[] { 1d, 1.6d })
         {
             var state = new MatrixViewportState(); state.SetSource(3, 3);

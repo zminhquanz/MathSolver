@@ -25,6 +25,7 @@ if (!(focusedOnly || args.Length == 0 || args is ["--artifacts"] or ["--artifact
 }
 try
 {
+    PdfPreviewStringTests.Run();
     using var workspace = args.Length == 0 ? TestWorkspace.Temporary("Pdf")
         : TestWorkspace.Artifacts("quiz-pdf", focusedOnly ? args[1]
             : args[0] == "--artifacts" ? (args.Length == 2 ? args[1] : "artifacts/verification") : args[0]);

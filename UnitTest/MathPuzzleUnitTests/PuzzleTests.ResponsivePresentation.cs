@@ -51,7 +51,7 @@ internal static partial class PuzzleTests
         foreach (double width in new[] { 280d, 320, 360, 480, 600, 768, 1024, 1440, 1920, 3840 })
         foreach (double height in new[] { 160d, 240, 320, 640, 900, 2160 })
         foreach (double scale in new[] { 1d, 1.5, 2, 3 })
-        foreach (double gutter in new[] { 0d, 24 })
+        foreach (double gutter in new[] { 0d, 12, 24 })
         foreach (int count in new[] { 0, 1, 2, 4, 9, 19, 40 })
         {
             var dialog = QuizChoiceLayout.Calculate(width, height, count, scale, scrollbarGutter: gutter);
@@ -84,10 +84,10 @@ internal static partial class PuzzleTests
             "A portrait tablet should support two comfortable columns.");
         Require(QuizChoiceLayout.Calculate(1366, 768, 19).Columns == 3,
             "A laptop should support three columns inside a bounded panel.");
-        var phoneLandscape = QuizChoiceLayout.Calculate(844, 390, 19, forceSingleColumn: true);
+        var phoneLandscape = QuizChoiceLayout.Calculate(844, 390, 19, scrollbarGutter: 12, forceSingleColumn: true);
         Require(phoneLandscape.UseList && phoneLandscape.Width == 820,
             "A rotated phone must retain a single list and use its available width.");
-        var keyboard = QuizChoiceLayout.Calculate(844, 180, 19, headerHeight: 56, forceSingleColumn: true);
+        var keyboard = QuizChoiceLayout.Calculate(844, 180, 19, scrollbarGutter: 12, headerHeight: 56, forceSingleColumn: true);
         Require(keyboard.UseList && keyboard.Height - (2 * keyboard.Padding + 2 + 24 + 56) >= 48,
             "A short keyboard viewport must retain at least a touch target of list height.");
 

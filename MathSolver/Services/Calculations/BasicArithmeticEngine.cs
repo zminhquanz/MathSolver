@@ -95,16 +95,25 @@ public sealed class BasicArithmeticEngine
             right);
     }
 
-    public IntegerExpressionResult EvaluateIntegerExpression(
-        string expression)
+    public IntegerExpressionResult EvaluateWholeNumberExpression(string expression)
+    {
+        if (RemoveWholeNumberGrouping(expression).Contains(','))
+            throw new ArithmeticExpressionException(ArithmeticExpressionError.InvalidNumber);
+
+        return EvaluateIntegerExpression(expression);
+    }
+
+    internal static string RemoveWholeNumberGrouping(string expression) => expression.Contains(',')
+        ? System.Text.RegularExpressions.Regex.Replace(expression, @"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d.,])",
+            match => match.Value.Replace(",", "", StringComparison.Ordinal))
+        : expression;
+
+    public IntegerExpressionResult EvaluateIntegerExpression(string expression)
     {
         IReadOnlyList<ExpressionToken> postfix =
             ConvertToPostfix(expression);
 
-        // Integer-expression input still accepts integer literals only, but an
-        // intermediate division is allowed to become an exact rational value.
-        // This avoids forcing students to switch to Decimal just because a
-        // division does not divide evenly.
+        // Keep division exact through intermediate steps with integer operands.
         var values =
             new Stack<ExactExpressionRational>();
 

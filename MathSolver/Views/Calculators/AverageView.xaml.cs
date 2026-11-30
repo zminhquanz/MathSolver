@@ -3,6 +3,9 @@ using MathSolver.Numerics;
 using MathSolver.Services;
 using MathSolver.Services.Core;
 using MathSolver.Views.Base;
+#if ANDROID
+using MathSolver.Platforms.Android;
+#endif
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -32,6 +35,9 @@ public partial class AverageView : LocalizedSolverView
     private bool _isUpdatingValuesText;
     private bool _isShowingCompactValues;
     private string _editableValuesText = string.Empty;
+#if ANDROID
+    private readonly AndroidMathKeypad _averageKeypad;
+#endif
 
     public AverageView()
     {
@@ -47,6 +53,11 @@ public partial class AverageView : LocalizedSolverView
         ValuesEditor.Unfocused +=
             OnValuesEditorUnfocused;
 
+#if ANDROID
+        _averageKeypad = new AndroidMathKeypad(ValuesEditor, AverageInputScrollView,
+            FormatValuesWhileTyping, numberList: true);
+        AverageKeypadHost.Content = _averageKeypad;
+#endif
         SelectNumberType(
             AverageNumberType.Integer,
             clearInput: false);
@@ -82,6 +93,9 @@ public partial class AverageView : LocalizedSolverView
     {
         _numberType =
             numberType;
+#if ANDROID
+        _averageKeypad.SetDecimalsEnabled(numberType == AverageNumberType.Decimal);
+#endif
 
         Button selectedButton =
             numberType == AverageNumberType.Integer
@@ -202,6 +216,9 @@ public partial class AverageView : LocalizedSolverView
         CalculateAverage();
         if (ResultBorder.IsVisible)
         {
+#if ANDROID
+            _averageKeypad.Close();
+#endif
             SolverWorkspace.RevealResult(ResultBorder, followFooterLayout: true);
         }
     }
@@ -232,7 +249,7 @@ public partial class AverageView : LocalizedSolverView
                 Translate(
                     "Average.Required"));
 
-            ValuesEditor.Focus();
+            FocusValuesEntry();
             return;
         }
 
@@ -252,7 +269,7 @@ public partial class AverageView : LocalizedSolverView
                 Translate(
                     "Average.Required"));
 
-            ValuesEditor.Focus();
+            FocusValuesEntry();
             return;
         }
 
@@ -541,7 +558,7 @@ public partial class AverageView : LocalizedSolverView
                 token,
                 detail));
 
-        ValuesEditor.Focus();
+        FocusValuesEntry();
     }
 
     private static IntegerParseError TryParseInteger(
@@ -1395,7 +1412,16 @@ public partial class AverageView : LocalizedSolverView
         EventArgs e)
     {
         ClearAll();
+        FocusValuesEntry();
+    }
+
+    private void FocusValuesEntry()
+    {
+#if ANDROID
+        _averageKeypad.FocusInput();
+#else
         ValuesEditor.Focus();
+#endif
     }
 
     private void ClearAll()

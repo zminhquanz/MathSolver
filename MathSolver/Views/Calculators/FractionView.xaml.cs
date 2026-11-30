@@ -14,10 +14,10 @@ namespace MathSolver.Views;
 public partial class FractionView : LocalizedSolverView
 {
     private readonly FractionCalculationEngine _fractionEngine = new();
-    private bool _isExpressionMode;
-    private string _expressionExactAnswer = string.Empty;
-    public bool IsExpressionMode => _isExpressionMode;
-    private bool _isCompact;
+    private FractionInputMode _inputMode;
+    private string _rationalAnswer = string.Empty;
+    public bool UseTextbookMath => _inputMode != FractionInputMode.Fraction;
+    private bool _isCompact = DeviceInfo.Platform == DevicePlatform.Android;
     private bool _isUpdatingNumberText;
 
     // Ghi nhớ nội dung đang được khôi phục sau khi nhập sai.
@@ -61,7 +61,15 @@ public partial class FractionView : LocalizedSolverView
 
     public ObservableCollection<FractionSolutionStep> SolutionSteps { get; } = [];
 
-    private FractionOperation _selectedOperation = FractionOperation.Add;
+    private FractionOperation _fractionOperation = FractionOperation.Add;
+    private FractionOperation _mixedOperation = FractionOperation.Add;
+    private FractionOperation SelectedOperation =>
+        _inputMode == FractionInputMode.MixedNumber ? _mixedOperation : _fractionOperation;
+
+    private Entry[] FractionEntries => [FirstNumeratorEntry, FirstDenominatorEntry,
+        SecondNumeratorEntry, SecondDenominatorEntry];
+    private Entry[] MixedEntries => [FirstWholeEntry, FirstMixedNumeratorEntry, FirstMixedDenominatorEntry,
+        SecondWholeEntry, SecondMixedNumeratorEntry, SecondMixedDenominatorEntry];
 
     public FractionView()
     {
@@ -69,15 +77,7 @@ public partial class FractionView : LocalizedSolverView
 
         InitializeLocalization();
 
-        Entry[] fractionEntries =
-        [
-            FirstNumeratorEntry,
-        FirstDenominatorEntry,
-        SecondNumeratorEntry,
-        SecondDenominatorEntry
-        ];
-
-        foreach (Entry entry in fractionEntries)
+        foreach (Entry entry in FractionEntries.Concat(MixedEntries))
         {
             entry.Focused +=
                 OnFractionEntryFocused;
@@ -86,13 +86,14 @@ public partial class FractionView : LocalizedSolverView
                 OnFractionEntryUnfocused;
         }
 
-        SelectOperation(
-            FractionOperation.Add);
+        UpdateInputMode();
     }
 
     protected override void RefreshLocalizedContent()
     {
         base.RefreshLocalizedContent();
+        RefreshModeSelection();
+        RefreshOperationSelection();
 
         if (ResultBorder.IsVisible)
         {
@@ -100,70 +101,40 @@ public partial class FractionView : LocalizedSolverView
         }
     }
 
-    private void SelectOperation(
-    FractionOperation operation)
+    private void SelectOperation(FractionOperation operation)
     {
-        SetExpressionMode(false);
-        _selectedOperation = operation;
-
-        Button selectedButton;
-
-        switch (operation)
+        if (_inputMode == FractionInputMode.Expression)
+            return;
+        if (_inputMode == FractionInputMode.MixedNumber)
         {
-            case FractionOperation.Add:
-                selectedButton = AddButton;
-
-                OperatorLabel.Text = "+";
-                OperatorLabel.IsVisible = true;
-                break;
-
-            case FractionOperation.Subtract:
-                selectedButton = SubtractButton;
-
-                OperatorLabel.Text = "−";
-                OperatorLabel.IsVisible = true;
-                break;
-
-            case FractionOperation.Multiply:
-                selectedButton = MultiplyButton;
-
-                OperatorLabel.Text = "×";
-                OperatorLabel.IsVisible = true;
-                break;
-
-            case FractionOperation.Divide:
-                selectedButton = DivideButton;
-
-                OperatorLabel.Text = "÷";
-                OperatorLabel.IsVisible = true;
-                break;
-
-            case FractionOperation.CommonDenominator:
-                selectedButton = CommonDenominatorButton;
-                OperatorLabel.Text = "Và";
-
-                OperatorLabel.IsVisible = true;
-
-                break;
-
-            default:
-                selectedButton = AddButton;
-
-                OperatorLabel.Text = "+";
-                OperatorLabel.IsVisible = true;
-                break;
+            if (operation == FractionOperation.CommonDenominator)
+                return;
+            _mixedOperation = operation;
+        }
+        else
+        {
+            _fractionOperation = operation;
         }
 
-        SelectionButtonStyler.Select(
-            selectedButton,
-            AddButton,
-            SubtractButton,
-            MultiplyButton,
-            DivideButton,
-            CommonDenominatorButton,
-            FractionExpressionButton);
-
+        RefreshOperationSelection();
         ResetOutput();
+    }
+
+    private void RefreshOperationSelection()
+    {
+        (Button button, string symbol) = SelectedOperation switch
+        {
+            FractionOperation.Subtract => (SubtractButton, "−"),
+            FractionOperation.Multiply => (MultiplyButton, "×"),
+            FractionOperation.Divide => (DivideButton, "÷"),
+            FractionOperation.CommonDenominator => (CommonDenominatorButton, LocalizationService.TranslateKey("Fraction.Mode.And")),
+            _ => (AddButton, "+")
+        };
+        SelectionButtonStyler.Select(button, AddButton, SubtractButton, MultiplyButton, DivideButton, CommonDenominatorButton);
+        if (_inputMode == FractionInputMode.MixedNumber)
+            MixedOperatorLabel.Text = symbol;
+        else
+            OperatorLabel.Text = symbol;
     }
 
     private void OnAddClicked(
@@ -221,9 +192,14 @@ public partial class FractionView : LocalizedSolverView
     {
         ResetOutput();
 
-        if (_isExpressionMode)
+        if (_inputMode == FractionInputMode.Expression)
         {
             CalculateFractionExpression();
+            return;
+        }
+        if (_inputMode == FractionInputMode.MixedNumber)
+        {
+            CalculateMixedNumbers();
             return;
         }
 
@@ -287,7 +263,7 @@ public partial class FractionView : LocalizedSolverView
                 denominator1,
                 numerator2,
                 denominator2,
-                _selectedOperation);
+                SelectedOperation);
 
         if (!result.IsSuccess)
         {
@@ -333,30 +309,30 @@ public partial class FractionView : LocalizedSolverView
     {
         await ResultClipboardService.CopyAsync(
             FractionCopyResultButton,
-            _isExpressionMode ? _expressionExactAnswer : AnswerMathView.Expression);
+            UseTextbookMath ? _rationalAnswer : AnswerMathView.Expression);
     }
 
     private void OnClearClicked(
         object? sender,
         EventArgs e)
     {
-        if (_isExpressionMode)
+        if (_inputMode == FractionInputMode.Expression)
         {
-            FractionExpressionEditor.Text = string.Empty;
+            FractionExpressionEditor.Clear();
             ResetOutput();
-            FractionExpressionEditor.Focus();
+            FractionExpressionEditor.FocusInput();
             return;
         }
-        _entryScientificCodeValues.Clear();
-        _pendingRestoredEntryTexts.Clear();
-
-        FirstNumeratorEntry.Text = string.Empty;
-        FirstDenominatorEntry.Text = string.Empty;
-        SecondNumeratorEntry.Text = string.Empty;
-        SecondDenominatorEntry.Text = string.Empty;
+        Entry[] entries = _inputMode == FractionInputMode.MixedNumber ? MixedEntries : FractionEntries;
+        foreach (Entry entry in entries)
+        {
+            _entryScientificCodeValues.Remove(entry);
+            _pendingRestoredEntryTexts.Remove(entry);
+            entry.Text = string.Empty;
+        }
 
         ResetOutput();
-        FirstNumeratorEntry.Focus();
+        entries[0].Focus();
     }
 
     private bool TryReadInteger(
@@ -395,7 +371,7 @@ public partial class FractionView : LocalizedSolverView
 
     private void ResetOutput()
     {
-        _expressionExactAnswer = string.Empty;
+        _rationalAnswer = string.Empty;
         ErrorBorder.IsVisible = false;
         ErrorLabel.Text = string.Empty;
 
@@ -1164,279 +1140,55 @@ public partial class FractionView : LocalizedSolverView
 
     private void UpdateInputLayout(double width)
     {
-        bool shouldBeCompact =
-            width > 0 &&
-            ResponsiveLayoutPolicy.UseStackedLayout(width, 700d);
-
-        if (_isCompact ==
-            shouldBeCompact)
-        {
+        if (width <= 0)
             return;
-        }
 
-        _isCompact =
-            shouldBeCompact;
+        bool shouldBeCompact = ResponsiveLayoutPolicy.UseStackedLayout(width, 700d);
+        if (_isCompact == shouldBeCompact)
+            return;
 
-        if (shouldBeCompact)
-        {
-            ConfigureCompactLayout();
-        }
-        else
-        {
-            ConfigureExpandedLayout();
-        }
+        _isCompact = shouldBeCompact;
+        ConfigureOperationLayout();
+        ConfigureOperandLayout(FractionInputGrid, OperatorLabel, SecondFractionCard);
+        ConfigureOperandLayout(MixedInputGrid, MixedOperatorLabel, SecondMixedCard);
     }
 
-    private void ConfigureCompactLayout()
+    private void ConfigureOperationLayout()
     {
-        // Nhóm nút phép tính: bốn phép tính ở hàng đầu,
-        // nút Quy đồng chiếm toàn bộ hàng thứ hai.
-        OperationButtonsGrid.ColumnDefinitions.Clear();
-        OperationButtonsGrid.RowDefinitions.Clear();
-
-        for (int index = 0;
-             index < 4;
-             index++)
+        bool showCommon = _inputMode == FractionInputMode.Fraction;
+        bool stackCommon = showCommon && _isCompact;
+        OperationButtonsGrid.ColumnDefinitions = new ColumnDefinitionCollection
         {
-            OperationButtonsGrid.ColumnDefinitions.Add(
-                new ColumnDefinition(
-                    GridLength.Star));
-        }
+            new(GridLength.Star), new(GridLength.Star), new(GridLength.Star), new(GridLength.Star)
+        };
+        if (showCommon && !stackCommon)
+            OperationButtonsGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1.35, GridUnitType.Star)));
 
-        OperationButtonsGrid.RowDefinitions.Add(
-            new RowDefinition(
-                GridLength.Auto));
+        OperationButtonsGrid.RowDefinitions = new RowDefinitionCollection { new(GridLength.Auto) };
+        if (stackCommon)
+            OperationButtonsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-        OperationButtonsGrid.RowDefinitions.Add(
-            new RowDefinition(
-                GridLength.Auto));
-
-        Grid.SetRow(
-            AddButton,
-            0);
-
-        Grid.SetColumn(
-            AddButton,
-            0);
-
-        Grid.SetRow(
-            SubtractButton,
-            0);
-
-        Grid.SetColumn(
-            SubtractButton,
-            1);
-
-        Grid.SetRow(
-            MultiplyButton,
-            0);
-
-        Grid.SetColumn(
-            MultiplyButton,
-            2);
-
-        Grid.SetRow(
-            DivideButton,
-            0);
-
-        Grid.SetColumn(
-            DivideButton,
-            3);
-
-        Grid.SetRow(
-            CommonDenominatorButton,
-            1);
-
-        Grid.SetColumn(
-            CommonDenominatorButton,
-            0);
-
-        Grid.SetColumnSpan(
-            CommonDenominatorButton,
-            2);
-        Grid.SetRow(FractionExpressionButton, 1);
-        Grid.SetColumn(FractionExpressionButton, 2);
-        Grid.SetColumnSpan(FractionExpressionButton, 2);
-
-        OperationButtonsGrid.ColumnSpacing =
-            6;
-
-        OperationButtonsGrid.RowSpacing =
-            8;
-
-        // Hai phân số xếp dọc, dấu phép tính nằm giữa.
-        FractionInputGrid.ColumnDefinitions.Clear();
-        FractionInputGrid.RowDefinitions.Clear();
-
-        FractionInputGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                GridLength.Star));
-
-        FractionInputGrid.RowDefinitions.Add(
-            new RowDefinition(
-                GridLength.Auto));
-
-        FractionInputGrid.RowDefinitions.Add(
-            new RowDefinition(
-                GridLength.Auto));
-
-        FractionInputGrid.RowDefinitions.Add(
-            new RowDefinition(
-                GridLength.Auto));
-
-        Grid.SetRow(
-            FirstFractionCard,
-            0);
-
-        Grid.SetColumn(
-            FirstFractionCard,
-            0);
-
-        Grid.SetRow(
-            OperatorLabel,
-            1);
-
-        Grid.SetColumn(
-            OperatorLabel,
-            0);
-
-        Grid.SetRow(
-            SecondFractionCard,
-            2);
-
-        Grid.SetColumn(
-            SecondFractionCard,
-            0);
-
-        FractionInputGrid.RowSpacing =
-            10;
-
-        FractionInputGrid.ColumnSpacing =
-            0;
-
+        Grid.SetRow(CommonDenominatorButton, stackCommon ? 1 : 0);
+        Grid.SetColumn(CommonDenominatorButton, showCommon && !stackCommon ? 4 : 0);
+        Grid.SetColumnSpan(CommonDenominatorButton, stackCommon ? 4 : 1);
+        OperationButtonsGrid.ColumnSpacing = _isCompact ? 6 : 8;
     }
 
-    private void ConfigureExpandedLayout()
+    private void ConfigureOperandLayout(Grid grid, Label operation, View secondOperand)
     {
-        // Nhóm nút phép tính trên một hàng.
-        OperationButtonsGrid.RowDefinitions.Clear();
-        OperationButtonsGrid.ColumnDefinitions.Clear();
+        grid.RowDefinitions = _isCompact
+            ? new RowDefinitionCollection { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Auto) }
+            : new RowDefinitionCollection { new(GridLength.Auto) };
+        grid.ColumnDefinitions = _isCompact
+            ? new ColumnDefinitionCollection { new(GridLength.Star) }
+            : new ColumnDefinitionCollection { new(GridLength.Star), new(new GridLength(64)), new(GridLength.Star) };
 
-        OperationButtonsGrid.RowDefinitions.Add(
-            new RowDefinition(
-                GridLength.Auto));
-
-        OperationButtonsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-
-        OperationButtonsGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                GridLength.Star));
-
-        OperationButtonsGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                GridLength.Star));
-
-        OperationButtonsGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                GridLength.Star));
-
-        OperationButtonsGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                GridLength.Star));
-
-        OperationButtonsGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                new GridLength(
-                    1.35,
-                    GridUnitType.Star)));
-
-        Button[] operationButtons =
-        [
-            AddButton,
-            SubtractButton,
-            MultiplyButton,
-            DivideButton,
-            CommonDenominatorButton
-        ];
-
-        Grid.SetRow(FractionExpressionButton, 1);
-        Grid.SetColumn(FractionExpressionButton, 0);
-        Grid.SetColumnSpan(FractionExpressionButton, 5);
-
-        for (int index = 0;
-             index < operationButtons.Length;
-             index++)
-        {
-            Grid.SetRow(
-                operationButtons[index],
-                0);
-
-            Grid.SetColumn(
-                operationButtons[index],
-                index);
-
-            Grid.SetColumnSpan(
-                operationButtons[index],
-                1);
-        }
-
-        OperationButtonsGrid.ColumnSpacing =
-            8;
-
-        OperationButtonsGrid.RowSpacing =
-            0;
-
-        // Hai phân số nằm cạnh nhau.
-        FractionInputGrid.RowDefinitions.Clear();
-        FractionInputGrid.ColumnDefinitions.Clear();
-
-        FractionInputGrid.RowDefinitions.Add(
-            new RowDefinition(
-                GridLength.Auto));
-
-        FractionInputGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                GridLength.Star));
-
-        FractionInputGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                new GridLength(
-                    64)));
-
-        FractionInputGrid.ColumnDefinitions.Add(
-            new ColumnDefinition(
-                GridLength.Star));
-
-        Grid.SetRow(
-            FirstFractionCard,
-            0);
-
-        Grid.SetColumn(
-            FirstFractionCard,
-            0);
-
-        Grid.SetRow(
-            OperatorLabel,
-            0);
-
-        Grid.SetColumn(
-            OperatorLabel,
-            1);
-
-        Grid.SetRow(
-            SecondFractionCard,
-            0);
-
-        Grid.SetColumn(
-            SecondFractionCard,
-            2);
-
-        FractionInputGrid.RowSpacing =
-            0;
-
-        FractionInputGrid.ColumnSpacing =
-            12;
-
+        Grid.SetRow(operation, _isCompact ? 1 : 0);
+        Grid.SetColumn(operation, _isCompact ? 0 : 1);
+        Grid.SetRow(secondOperand, _isCompact ? 2 : 0);
+        Grid.SetColumn(secondOperand, _isCompact ? 0 : 2);
+        operation.HeightRequest = _isCompact ? 36 : -1;
+        grid.RowSpacing = _isCompact ? 10 : 0;
+        grid.ColumnSpacing = _isCompact ? 0 : 12;
     }
-
 }

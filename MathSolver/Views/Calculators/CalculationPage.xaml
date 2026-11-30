@@ -167,7 +167,7 @@
                     </VerticalStackLayout>
                 </VerticalStackLayout>
 
-                <ScrollView Grid.Row="1"
+                <ScrollView x:Name="ArithmeticInputScrollView" Grid.Row="1"
                     controls:SolverWorkspace.IsEnabled="True"
                     BackgroundColor="Transparent"
                     HorizontalOptions="Fill"
@@ -413,7 +413,7 @@
                                             x:Name="ArithmeticExpressionEditor"
                                             Placeholder="{localization:Translate Calculation.Expression.Placeholder}"
                                             AutoSize="TextChanges"
-                                            MinimumHeightRequest="132"
+                                            MinimumHeightRequest="{OnPlatform Android=84, Default=132}"
                                             IsSpellCheckEnabled="False"
                                             IsTextPredictionEnabled="False"
                                             FontSize="19"
@@ -424,6 +424,8 @@
                                             Unfocused="OnArithmeticExpressionUnfocused"
                                             TextChanged="OnArithmeticExpressionTextChanged" />
                                     </Border>
+
+                                    <ContentView x:Name="ArithmeticKeypadHost" IsVisible="{OnPlatform Android=True, Default=False}" />
 
                                     <Border
                                         Padding="12,10"

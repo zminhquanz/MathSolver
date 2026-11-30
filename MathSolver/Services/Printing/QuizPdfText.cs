@@ -29,9 +29,11 @@ internal static class QuizPdfText
         {
             case Number number: return Plain(g, number.Text, font);
             case Unary unary: return Join(Plain(g, unary.Operator, font), MathBox(g, unary.Content, font, depth));
-            case TextbookFractionParser.Group group: return Join(Plain(g, "(", font), MathBox(g, group.Content, font, depth), Plain(g, ")", font));
+            case TextbookFractionParser.Group group: return Join(Plain(g, group.Opening.ToString(), font),
+                MathBox(g, group.Content, font, depth), Plain(g, group.Closing.ToString(), font));
+            case Suffix suffix: return Join(MathBox(g, suffix.Content, font, depth), Plain(g, suffix.Operator.ToString(), font));
             case Mixed mixed: return Join(Plain(g, mixed.Whole.Text + " ", font), MathBox(g, new Binary("/", mixed.Numerator, mixed.Denominator), font, depth));
-            case Binary { Operator: "/" } fraction:
+            case Binary { Operator: "/" or "⁄" } fraction:
                 var smaller = new XFont("QuizPrint", Math.Max(7, font.Size * .9), font.Style);
                 var numerator = MathBox(g, fraction.Left, smaller, depth + 1);
                 var denominator = MathBox(g, fraction.Right, smaller, depth + 1);

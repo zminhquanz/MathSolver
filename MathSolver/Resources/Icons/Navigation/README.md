@@ -7,11 +7,11 @@ No Icons8 artwork or traced PNG previews are included.
 - Shared 24×24 drawing grid. Original textbook/instrument topic symbols start at
   1.8-unit strokes with rounded terminals and joins; generated SVG and TTF contours
   share the same geometry. Open symbols receive optical sizing, not uniform bounding-box scaling.
-- Keep x-bar, diagonal one-half, x-squared/radical, x-equality and bracketed matrix
+- Keep x-bar, stacked mixed number, x-squared/radical, x-equality and bracketed matrix
   recognizable as textbook notation. Calculator, magnifier, set-square, clock and
   ruler provide familiar instrument silhouettes. Do not add logo/AI decoration to topics.
-- Number Theory uses upright `12` and Fraction uses diagonal `½` (approved B concepts,
-  2026-11-12). Keep their full localized tab names; educational heading notation is separate.
+- Number Theory uses upright `12` and Fractions and Mixed Numbers uses `1 ½` with a
+  horizontal fraction bar. Keep their full localized tab names.
 - Optical follow-up (2026-11-13): Measurement keeps a horizontal ruler with an 18-by-14
   body and three alternating ticks. Find X keeps a 5-by-5 variable inside a radius-7.5
   lens centered at (10,10), opening the counter without adding detail. Both retain the
@@ -27,6 +27,8 @@ No Icons8 artwork or traced PNG previews are included.
 - Append glyphs; preserve existing PUA codepoints to avoid changing navigation artwork.
 
 Rebuild with `node tools/branding/generate-navigation-icons.mjs` (no npm dependencies).
+To update one drawing while preserving the other SVG outlines in the font, pass its name,
+for example `node tools/branding/generate-navigation-icons.mjs fraction`.
 Audit with `node tools/branding/audit-navigation-icons.mjs`, then render the topic
 symbols at 16, 20, 24, and 32 pixels in both light and dark themes using
 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/branding/render-navigation-preview.ps1`.

@@ -645,7 +645,7 @@ public sealed class FractionCalculationEngine
             : $"{numerator}/{denominator}";
     }
 
-    private static BigInteger LeastCommonMultiple(
+    internal static BigInteger LeastCommonMultiple(
         BigInteger first,
         BigInteger second)
     {

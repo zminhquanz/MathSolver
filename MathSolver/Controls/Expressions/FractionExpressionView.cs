@@ -176,7 +176,7 @@ public sealed class FractionExpressionView : ContentView
             Expression ?? string.Empty;
 
         SemanticProperties.SetDescription(this,
-            AccessibleMathText.Format(expression, AppLanguageManager.CurrentLanguage));
+            AccessibleMathText.Format(expression.Replace('⁄', '/'), AppLanguageManager.CurrentLanguage));
         AutomationProperties.SetIsInAccessibleTree(this, true);
         AutomationProperties.SetExcludedWithChildren(rootLayout, true);
 
@@ -347,7 +347,7 @@ public sealed class FractionExpressionView : ContentView
     private IEnumerable<View> TopLevelMathViews(TextbookFractionParser.Node node)
     {
         // Fractions and mixed numbers stay intact; equations can wrap between operators.
-        if (node is TextbookFractionParser.Binary { Operator: not "/" } binary)
+        if (node is TextbookFractionParser.Binary { Operator: not ("/" or "⁄") } binary)
         {
             foreach (var child in TopLevelMathViews(binary.Left)) yield return child;
             yield return CreateTextToken(MathSymbol(binary.Operator));
@@ -367,18 +367,21 @@ public sealed class FractionExpressionView : ContentView
             foreach (var child in children) row.Children.Add(child);
             return row;
         }
-        TextbookFractionParser.Node Ungroup(TextbookFractionParser.Node part) => part is TextbookFractionParser.Group group
-            ? Ungroup(group.Content) : part;
         return node switch
         {
             TextbookFractionParser.Number number => CreateTextToken(BigInteger.TryParse(number.Text,
                 NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer) ? FormatIntegerForDisplay(integer) : number.Text),
-            TextbookFractionParser.Group group => Row(CreateTextToken("("), CreateMathNode(group.Content), CreateTextToken(")")),
+            TextbookFractionParser.Group group => Row(CreateTextToken(group.Opening.ToString()),
+                CreateMathNode(group.Content), CreateTextToken(group.Closing.ToString())),
             TextbookFractionParser.Unary unary => Row(CreateTextToken(MathSymbol(unary.Operator)), CreateMathNode(unary.Content)),
+            TextbookFractionParser.Suffix suffix => Row(CreateMathNode(suffix.Content), CreateTextToken(suffix.Operator.ToString())),
             TextbookFractionParser.Mixed mixed => Row(CreateTextToken(mixed.Whole.Text),
                 CreateFractionView(CreateMathNode(mixed.Numerator), CreateMathNode(mixed.Denominator))),
-            TextbookFractionParser.Binary { Operator: "/" } fraction => CreateFractionView(
-                CreateMathNode(Ungroup(fraction.Left)), CreateMathNode(Ungroup(fraction.Right))),
+            TextbookFractionParser.Radical radical => ExpressionTemplateLayout.Radical(
+                CreateMathNode(radical.Radicand),
+                radical.Degree is null ? null : CreateMathNode(radical.Degree), MathColor),
+            TextbookFractionParser.Binary { Operator: "/" or "⁄" } fraction => CreateFractionView(
+                CreateMathNode(fraction.Left), CreateMathNode(fraction.Right)),
             TextbookFractionParser.Binary binary => Row(CreateMathNode(binary.Left), CreateTextToken(MathSymbol(binary.Operator)), CreateMathNode(binary.Right)),
             _ => throw new ArgumentOutOfRangeException(nameof(node))
         };

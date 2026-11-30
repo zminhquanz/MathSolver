@@ -30,7 +30,7 @@
             </VerticalStackLayout>
         </VerticalStackLayout>
 
-        <ScrollView Grid.Row="1"
+        <ScrollView x:Name="AverageInputScrollView" Grid.Row="1"
             controls:SolverWorkspace.IsEnabled="True"
             HorizontalOptions="Fill"
             VerticalOptions="Fill">
@@ -91,7 +91,7 @@
                                 x:Name="ValuesEditor"
                                 Placeholder="{localization:Translate Average.InputPlaceholder}"
                                 AutoSize="TextChanges"
-                                MinimumHeightRequest="132"
+                                MinimumHeightRequest="{OnPlatform Android=84, Default=132}"
                                 FontSize="18"
                                 TextColor="{DynamicResource WallpaperTextPrimaryColor}"
                                 PlaceholderColor="{DynamicResource WallpaperTextSecondaryColor}"
@@ -99,6 +99,8 @@
                                 TextChanged="OnValuesTextChanged" />
 
                         </Border>
+
+                        <ContentView x:Name="AverageKeypadHost" IsVisible="{OnPlatform Android=True, Default=False}" />
 
                         <Label
                             Text="{localization:Translate Average.SeparatorsHint}"
