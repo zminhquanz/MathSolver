@@ -175,8 +175,12 @@ public static class SolverHeader
             foreach (var (view, visible) in _symbols)
             {
                 if (view is not Label symbol || !visible) continue;
-                var copy = new Label { FontSize = 20, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation,
-                    MaximumWidthRequest = 160, VerticalOptions = LayoutOptions.Center };
+                Label copy = symbol is EmojiLabel ? new EmojiLabel() : new Label();
+                copy.FontSize = 20;
+                copy.MaxLines = 1;
+                copy.LineBreakMode = LineBreakMode.TailTruncation;
+                copy.MaximumWidthRequest = 160;
+                copy.VerticalOptions = LayoutOptions.Center;
                 copy.SetBinding(Label.TextProperty, new Binding(nameof(Label.Text), source: symbol));
                 copy.SetBinding(Label.FontFamilyProperty, new Binding(nameof(Label.FontFamily), source: symbol));
                 copy.SetBinding(Label.TextColorProperty, new Binding(nameof(Label.TextColor), source: symbol));

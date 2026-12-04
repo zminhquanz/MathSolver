@@ -367,6 +367,7 @@
 
                         <Label
                             Text="3. Kết quả"
+                            HorizontalTextAlignment="Center"
                             FontSize="20"
                             FontAttributes="Bold"
                             TextColor="{DynamicResource WallpaperTextPrimaryColor}" />

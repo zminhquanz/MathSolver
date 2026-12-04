@@ -498,7 +498,7 @@ public sealed partial class EssayAnswerValidator
         {
             if (!EssayCalculationEvaluator.TryEvaluate(
                     parts[index], out EssayCalculationEvaluator.Value value,
-                    out bool partHasOperation))
+                    out bool partHasOperation, allowMathTemplates: question.UsesFractionFormatting))
             {
                 return (false, EssayAnswerError.InvalidEquationFormat);
             }
@@ -618,16 +618,8 @@ public sealed partial class EssayAnswerValidator
             ReducedFraction expectedAnswer,
             string? answerText)
     {
-        string value = (answerText ?? string.Empty).Trim();
-        Match match = Regex.Match(
-            value,
-            @"^\s*(?<value>[+-]?\d+(?:\s*/\s*[+-]?\d+)?)\s*(?<unit>.*?)\s*$",
-            RegexOptions.CultureInvariant);
-
-        if (!match.Success ||
-            !ReducedFraction.TryParse(
-                match.Groups["value"].Value,
-                out ReducedFraction entered))
+        Match match = FractionEquationResultRegex().Match(answerText ?? string.Empty);
+        if (!match.Success || !TryParseFractionResult(match, out var entered))
         {
             return (false, EssayAnswerError.InvalidAnswerFormat);
         }
@@ -644,6 +636,14 @@ public sealed partial class EssayAnswerValidator
         }
 
         return (true, EssayAnswerError.None);
+    }
+
+    private static bool TryParseFractionResult(Match match, out ReducedFraction fraction)
+    {
+        string text = match.Groups["value"].Value;
+        return match.Groups["mixed"].Success
+            ? RationalExpressionEngine.Shared.TryEvaluate(text, out fraction, out _, allowMathTemplates: true)
+            : ReducedFraction.TryParse(text, out fraction);
     }
 
     private static (bool IsCorrect, EssayAnswerError Error)
@@ -1456,7 +1456,7 @@ public sealed partial class EssayAnswerValidator
     private static partial Regex AnswerRegex();
 
     [GeneratedRegex(
-        @"^\s*(?<value>[+-]?\d+(?:\s*/\s*[+-]?\d+)?)\s*(?<unit>.*?)\s*$",
+        @"^\s*(?<value>[+-]?\d+(?:\s+(?<mixed>\d+\s*/\s*\d+)|\s*/\s*[+-]?\d+)?)\s*(?<unit>.*?)\s*$",
         RegexOptions.CultureInvariant)]
     private static partial Regex FractionEquationResultRegex();
 }

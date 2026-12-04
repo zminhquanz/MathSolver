@@ -163,6 +163,7 @@
 
                         <Label
                             Text="{localization:Translate Average.ResultTitle}"
+                            HorizontalTextAlignment="Center"
                             FontSize="20"
                             FontAttributes="Bold"
                             TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
@@ -206,10 +207,12 @@
                                 <VerticalStackLayout Spacing="3">
                                     <Label
                                         Text="{localization:Translate Average.CountLabel}"
+                                        HorizontalTextAlignment="Center"
                                         FontSize="14"
                                         TextColor="{DynamicResource WallpaperTextSecondaryColor}" />
                                     <Label
                                         x:Name="CountValueLabel"
+                                        HorizontalTextAlignment="Center"
                                         FontSize="18"
                                         FontAttributes="Bold"
                                         TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
@@ -231,10 +234,12 @@
                                 <VerticalStackLayout Spacing="3">
                                     <Label
                                         Text="{localization:Translate Average.SumLabel}"
+                                        HorizontalTextAlignment="Center"
                                         FontSize="14"
                                         TextColor="{DynamicResource WallpaperTextSecondaryColor}" />
                                     <Label
                                         x:Name="SumValueLabel"
+                                        HorizontalTextAlignment="Center"
                                         FontSize="18"
                                         FontAttributes="Bold"
                                         LineBreakMode="WordWrap"

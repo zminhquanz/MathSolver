@@ -20,10 +20,11 @@ internal static class EssayCalculationEvaluator
         }
     }
 
-    internal static bool TryEvaluate(string text, out Value value, out bool hasOperation, bool preferDecimalNotation = false)
+    internal static bool TryEvaluate(string text, out Value value, out bool hasOperation, bool preferDecimalNotation = false,
+        bool allowMathTemplates = false)
     {
         value = default;
-        if (!RationalExpressionEngine.Shared.TryEvaluate(text, out var rational, out hasOperation, preferDecimalNotation))
+        if (!RationalExpressionEngine.Shared.TryEvaluate(text, out var rational, out hasOperation, preferDecimalNotation, allowMathTemplates))
             return false;
         value = new(rational.Numerator, rational.Denominator);
         return true;

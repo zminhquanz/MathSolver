@@ -114,6 +114,8 @@ var tests = new (string Name, Action Run)[]
     ("Quiz localization", PuzzleTests.CheckQuizLocalization),
     ("Question prompt comma punctuation", PuzzleTests.CheckPromptPunctuation),
     ("Responsive solver workspace and compact headers", PuzzleTests.CheckSolverLayoutPolicy),
+    ("Seven algebraic identities and exact worked substitutions", PuzzleTests.CheckAlgebraicIdentities),
+    ("Seven algebraic identity expansion patterns", PuzzleTests.CheckAlgebraicIdentityExpansion),
     ("Responsive quiz layouts and accessible diagrams", PuzzleTests.CheckResponsivePresentation),
     ("Integer and fraction comparisons", PuzzleTests.CheckComparisons),
     ("Quiz diagrams and hidden answers", PuzzleTests.CheckQuizDiagrams),

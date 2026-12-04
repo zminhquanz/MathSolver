@@ -362,7 +362,7 @@ public sealed class FractionCalculationEngine
                 mathLines:
                 (string[])[
                     $"{n1}/{d1} × {n2}/{d2}",
-                    $"= {n1}×{n2}/{d1}×{d2}",
+                    "= " + RationalExpressionEngine.FormatStackedFraction($"{n1} × {n2}", $"{d1} × {d2}"),
                     $"= {numerator}/{denominator}"
                 ]));
 

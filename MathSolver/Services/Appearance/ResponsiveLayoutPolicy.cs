@@ -48,6 +48,12 @@ internal static class ResponsiveLayoutPolicy
     internal static bool UseStackedLayout(double width, double threshold, double textScale) =>
         NormalizeDimension(width) < threshold * NormalizeScale(textScale);
 
+    internal static bool UseWideScientificKeypad(double width, double textScale) =>
+        Columns(width, 56, 9, 4, textScale) == 9;
+
+    internal static bool UseWideFractionKeypad(double width, double textScale) =>
+        Columns(width, 56, 8, 4, textScale) == 8;
+
     internal static double SubTabWidth(double pageWidth) =>
         Math.Max(1d, Math.Min(pageWidth, 1320d) - 40d);
 

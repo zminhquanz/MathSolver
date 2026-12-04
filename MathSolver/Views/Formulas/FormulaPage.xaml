@@ -39,7 +39,7 @@
             <controls:MouseDragScrollView x:Name="FormulaSubTabScrollView" IsTabLayoutEnabled="True" UseUniformSizedTabs="True" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" VerticalScrollBarVisibility="Never" SizeChanged="OnFormulaSubTabGridSizeChanged">
             <Grid
                 x:Name="FormulaSubTabGrid"
-                ColumnDefinitions="*,*,*,*,*,*"
+                ColumnDefinitions="*,*,*,*,*,*,*"
                 RowDefinitions="Auto"
                 ColumnSpacing="8"
                 RowSpacing="6" Padding="3,2">
@@ -124,6 +124,18 @@
                     BorderWidth="1"
                     TextColor="{DynamicResource WallpaperTextSecondaryColor}"
                     Clicked="OnGeometryTabClicked" />
+
+                <Button
+                    x:Name="AlgebraicIdentitiesTabButton"
+                    Grid.Column="6"
+                    Text="{localization:Translate Formula.Tabs.AlgebraicIdentities}"
+                    controls:MathNavigationIcon.Key="Formula.Tabs.AlgebraicIdentities"
+                    Style="{StaticResource SolverSubTabButtonStyle}"
+                    BackgroundColor="{DynamicResource WallpaperSurfaceAltColor}"
+                    BorderColor="{DynamicResource WallpaperBorderColor}"
+                    BorderWidth="1"
+                    TextColor="{DynamicResource WallpaperTextSecondaryColor}"
+                    Clicked="OnAlgebraicIdentitiesTabClicked" />
 
             </Grid>
             </controls:MouseDragScrollView>
@@ -655,6 +667,11 @@
                 IsVisible="False">
                 <controls:LazyContentView x:Name="MeasurementFormulaHost" ContentTemplate="{DataTemplate views:MeasurementFormulaView}" />
             </Grid>
+
+            <controls:LazyContentView
+                x:Name="AlgebraicIdentitiesContent"
+                IsVisible="False"
+                ContentTemplate="{DataTemplate views:AlgebraicIdentitiesView}" />
 
             <!-- TAB: HÌNH HỌC -->
             <Grid

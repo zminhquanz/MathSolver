@@ -6,9 +6,116 @@ namespace MathSolver.Tests;
 
 internal static partial class PuzzleTests
 {
+    private static void CheckCompositeExpressions(RationalExpressionEngine engine)
+    {
+        const string example = "2 + 4 1/2 × (3/5 − √(1/4))";
+        var exact = new (string Text, ReducedFraction Value)[]
+        {
+            (example, new(49, 20)),
+            (".5 + 0,25 + 1/4", new(1, 1)),
+            ("(2/3)^(-2) + 0.25", new(5, 2)),
+            ("−2^2", new(-4, 1)), ("(−2)^2", new(4, 1)), ("−2²", new(-4, 1)),
+            ("2^3^2", new(512, 1)), ("(2^3)^2", new(64, 1)), ("2^(-2)", new(1, 4)),
+            ("16^(1/4) + ∛(−8) + √[3](27/64)", new(3, 4)),
+            ("(−8)^(-1/3)", new(-1, 2)), ("25^(0.5)", new(5, 1)),
+            ("((2)⁄(3))^2", new(4, 9)), ("2/3^2", new(2, 9)), ("2^1/2", new(1, 1)),
+            ("(4 1⁄2) ÷ ((3)⁄(4))", new(6, 1))
+        };
+        foreach (var (text, value) in exact)
+        {
+            var result = engine.EvaluateComposite(text);
+            Require(result.Result == value && !result.IsApproximate, $"Composite exact result for {text}: {result.Result}");
+        }
+
+        var worked = engine.EvaluateComposite(example).WorkedSteps;
+        var steps = worked.Select(step => step.Kind).ToList();
+        Require(steps.IndexOf(RationalExpressionStepKind.Root) < steps.IndexOf(RationalExpressionStepKind.Subtract) &&
+            steps.IndexOf(RationalExpressionStepKind.Subtract) < steps.IndexOf(RationalExpressionStepKind.Multiply) &&
+            steps[^1] == RationalExpressionStepKind.Add, "Composite worked steps must respect grouping and precedence.");
+        var chain = engine.EvaluateComposite("2^3^2").WorkedSteps;
+        Require(chain[0].MathLines[0] == "3 ^ 2 = 9" && chain[1].MathLines[0] == "2 ^ 9 = 512",
+            "Evaluate the rightmost power before the outer power.");
+
+        var approximate = engine.EvaluateComposite("√(4) + 2^(1/2) × 3");
+        double numeric = (double)approximate.Result.Numerator / (double)approximate.Result.Denominator;
+        Require(approximate.IsApproximate && Math.Abs(numeric - (2 + Math.Sqrt(2) * 3)) < 1e-12 &&
+            approximate.WorkedSteps.SelectMany(step => step.MathLines).Any(line => line == "√(4) = 2") &&
+            approximate.WorkedSteps.SelectMany(step => step.MathLines).Count(line => line.Contains('≈')) == 3,
+            "Approximation must appear on the first inexact operation and propagate to its dependent steps.");
+        Require(engine.EvaluateComposite("√(2)").WorkedSteps.Single().MathLines[0].Contains('≈'),
+            "An irrational square root must be shown as an approximate worked step.");
+        Require(TextbookFractionParser.TryParse("2/3^2", out var printed, generalPowers: true) &&
+            printed is TextbookFractionParser.Binary { Operator: "/", Right: TextbookFractionParser.Binary { Operator: "^" } } &&
+            TextbookFractionParser.TryParse("2^1/2", out printed, generalPowers: true) &&
+            printed is TextbookFractionParser.Binary { Operator: "/", Left: TextbookFractionParser.Binary { Operator: "^" } } &&
+            TextbookFractionParser.ParseLine("√(2/3)^.5 ≈ 0.9036", generalPowers: true).Single().Math is not null,
+            "Composite rendering must preserve powered denominators and combine radicals with decimal exponents.");
+        foreach (var (text, error) in new[]
+        {
+            ("0^0", RationalExpressionError.UndefinedPower),
+            ("0^(-2)", RationalExpressionError.DivisionByZero),
+            ("(-2)^(1/2)", RationalExpressionError.NonRealRoot),
+            ("√[0](9)", RationalExpressionError.InvalidRootDegree),
+            ("2^100000000000", RationalExpressionError.TooLarge),
+            ("(-2)^1000000000", RationalExpressionError.TooLarge),
+            ("2^", RationalExpressionError.InvalidExpression),
+            ("2x+1", RationalExpressionError.InvalidExpression),
+            ("sin(1)", RationalExpressionError.InvalidExpression)
+        })
+        {
+            try { engine.EvaluateComposite(text); throw new InvalidOperationException($"Accepted invalid composite input: {text}"); }
+            catch (RationalExpressionException e) { Require(e.Error == error, $"Incorrect composite error for {text}: {e.Error}"); }
+        }
+    }
+
+    private static void CheckRequiredFractionOperand(RationalExpressionEngine engine)
+    {
+        foreach (var (input, expected) in new (string, ReducedFraction)[]
+        {
+            ("1/2", new(1, 2)),
+            ("2 + (1 / 2)", new(5, 2)),
+            ("1/2 − 1/2", new(0, 1)),
+            ("((1+1)⁄(4))", new(1, 2)),
+            ("4 1/2 × 2", new(9, 1)),
+            ("(4 1⁄2) × 2", new(9, 1))
+        })
+        {
+            Require(engine.EvaluateFractionExpression(input).Result == expected,
+                $"Fraction expression rejected or miscomputed a fraction or mixed number: {input}");
+        }
+
+        foreach (var (input, expected) in new (string, RationalExpressionError)[]
+        {
+            ("7", RationalExpressionError.MissingFractionOperand),
+            ("2 + 3 × 4", RationalExpressionError.MissingFractionOperand),
+            ("8 ÷ 3", RationalExpressionError.MissingFractionOperand),
+            ("8 : 3", RationalExpressionError.MissingFractionOperand),
+            ("0.5 + 0.25", RationalExpressionError.MissingFractionOperand),
+            ("", RationalExpressionError.Empty),
+            ("1/2 +", RationalExpressionError.InvalidExpression),
+            ("1/0", RationalExpressionError.DivisionByZero)
+        })
+        {
+            try
+            {
+                engine.EvaluateFractionExpression(input);
+                throw new InvalidOperationException($"Accepted invalid fraction expression: {input}");
+            }
+            catch (RationalExpressionException error)
+            {
+                Require(error.Error == expected, $"Wrong fraction-expression error for {input}: {error.Error}");
+            }
+        }
+
+        Require(engine.EvaluateComposite("8 ÷ 3").Result == new ReducedFraction(8, 3) &&
+            engine.Evaluate("2 + 3").Result == new ReducedFraction(5, 1),
+            "The fraction operand requirement must stay within the fraction expression mode.");
+    }
+
     internal static void CheckRationalExpressions()
     {
         var engine = RationalExpressionEngine.Shared;
+        CheckRequiredFractionOperand(engine);
         var cases = new (string Input, ReducedFraction Expected)[]
         {
             ("1/2 + 1/3 × 3/4", new(3, 4)),
@@ -150,6 +257,7 @@ internal static partial class PuzzleTests
         Require(irrational.IsApproximate &&
             Math.Abs((double)irrational.Result.Numerator / (double)irrational.Result.Denominator - (Math.Sqrt(2) + 1)) < 1e-12,
             "Irrational roots should remain marked as approximate in later operations.");
+        CheckCompositeExpressions(engine);
         foreach (var (input, expected) in new[]
         {
             ("√[0](4)", RationalExpressionError.InvalidRootDegree),

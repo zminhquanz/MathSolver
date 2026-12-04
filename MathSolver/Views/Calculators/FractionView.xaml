@@ -85,16 +85,16 @@
                         <Grid ColumnSpacing="8" RowSpacing="8"
                               controls:AdaptiveColumns.MinimumColumnWidth="100"
                               controls:AdaptiveColumns.MaximumColumns="3">
-                            <Button x:Name="FractionModeButton"
-                                    Text="{localization:Translate Fraction.Mode.Fraction}"
+                            <controls:EmojiActionButton x:Name="FractionModeButton" Emoji="½"
+                                    Caption="{localization:Translate Fraction.Mode.Fraction}"
                                     Style="{StaticResource SolverChoiceButtonStyle}"
                                     LineBreakMode="WordWrap" Clicked="OnFractionModeClicked" />
-                            <Button x:Name="MixedNumberModeButton"
-                                    Text="{localization:Translate Fraction.Mode.Mixed}"
+                            <controls:EmojiActionButton x:Name="MixedNumberModeButton" Emoji="1½"
+                                    Caption="{localization:Translate Fraction.Mode.Mixed}"
                                     Style="{StaticResource SolverChoiceButtonStyle}"
                                     LineBreakMode="WordWrap" Clicked="OnMixedNumberModeClicked" />
-                            <Button x:Name="FractionExpressionButton"
-                                    Text="{localization:Translate Fraction.Mode.Expression}"
+                            <controls:EmojiActionButton x:Name="FractionExpressionButton" Emoji="ƒ"
+                                    Caption="{localization:Translate Fraction.Mode.Expression}"
                                     Style="{StaticResource SolverChoiceButtonStyle}"
                                     LineBreakMode="WordWrap" Clicked="OnFractionExpressionClicked" />
                         </Grid>
@@ -456,7 +456,7 @@
                             <Label Text="{localization:Translate Fraction.Expression.PriorityHint}"
                                    LineBreakMode="WordWrap" TextColor="{DynamicResource WallpaperTextSecondaryColor}" />
                             <controls:FractionExpressionView x:Name="FractionExpressionPreview" IsVisible="False"
-                                ParseArithmeticExpressions="True" WrapContent="True" MathFontSize="22"
+                                ParseArithmeticExpressions="True" CompactLongNumbers="True" WrapContent="True" MathFontSize="22"
                                 MathColor="{DynamicResource WallpaperTextPrimaryColor}" />
                         </VerticalStackLayout>
 
@@ -516,16 +516,19 @@
 
                         <Label
                             Text="3. Kết quả"
+                            HorizontalTextAlignment="Center"
                             FontSize="19"
                             FontAttributes="Bold"
                             TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
 
                         <controls:FractionExpressionView
                             x:Name="FullExpressionMathView"
+                            ParseArithmeticExpressions="True"
+                            CompactLongNumbers="True"
                             WrapContent="True"
                             MathFontSize="23"
                             MathColor="{DynamicResource ContentAccentTextColor}"
-                            HorizontalOptions="Center" />
+                            HorizontalTextAlignment="Center" />
 
                         <BoxView
                             HeightRequest="1"
@@ -539,10 +542,12 @@
 
                         <controls:FractionExpressionView
                             x:Name="AnswerMathView"
+                            ParseArithmeticExpressions="True"
+                            CompactLongNumbers="True"
                             WrapContent="True"
                             MathFontSize="32"
                             MathColor="{DynamicResource WallpaperTextPrimaryColor}"
-                            HorizontalOptions="Center" />
+                            HorizontalTextAlignment="Center" />
 
 
 
@@ -617,7 +622,8 @@
                                                             <DataTemplate x:DataType="x:String">
                                                                 <controls:FractionExpressionView
                                                                     Expression="{Binding .}"
-                                                                    ParseArithmeticExpressions="{Binding Source={x:Reference Root}, Path=UseTextbookMath, x:DataType='views:FractionView'}"
+                                                                    ParseArithmeticExpressions="True"
+                                                                    CompactLongNumbers="True"
                                                                     WrapContent="True"
                                                                     MathFontSize="19"
                                                                     MathColor="{DynamicResource WallpaperTextPrimaryColor}"

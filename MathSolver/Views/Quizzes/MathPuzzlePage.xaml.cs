@@ -383,6 +383,7 @@ public partial class MathPuzzlePage : ContentPage
             hasQuestion &&
             _selectedMode == ArithmeticQuizMode.Essay;
 
+        UpdateQuizFractionKeys();
         UpdateEssayAnswerPresentation();
 
         QuestionPromptLabel.Text = GetQuestionPromptTitle();
@@ -1854,6 +1855,7 @@ public partial class MathPuzzlePage : ContentPage
         TrueAnswerButton.IsEnabled = isEnabled;
         FalseAnswerButton.IsEnabled = isEnabled;
         EssayWorkEditor.IsEnabled = isEnabled;
+        QuizFractionInputPanel.IsEnabled = isEnabled;
         SubmitEssayAnswerButton.IsEnabled = isEnabled;
 
         foreach (Button button in ChoiceButtons)
@@ -2254,6 +2256,7 @@ public partial class MathPuzzlePage : ContentPage
 
     private void ResetAnswerControls()
     {
+        ResetQuizFractionDraft();
         _learningGuide.Configure(null, TranslateQuiz);
         _pendingAnswerButton = null;
         _choiceStatuses.Clear();
@@ -2398,8 +2401,11 @@ public partial class MathPuzzlePage : ContentPage
             return;
         }
 
+        if (!TryPrepareQuizEssay(out string text))
+            return;
+
         EssayAnswerValidationResult validation =
-            _essayAnswerValidator.ValidateSubmission(_currentQuestion, EssayWorkEditor.Text, out var submission);
+            _essayAnswerValidator.ValidateSubmission(_currentQuestion, text, out var submission);
         (string solutionText, string equationText, string answerText) = submission;
 
         CompleteAnswer(
@@ -2835,6 +2841,7 @@ public partial class MathPuzzlePage : ContentPage
         SolutionFractionView.IsVisible = false;
         SolutionBorder.IsVisible = false;
         EssayWorkEditor.Text = string.Empty;
+        ResetQuizFractionDraft();
         NextQuestionButton.IsEnabled = false;
 
         ClearMultipleChoiceAnswers();

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentView
+    x:Class="MathSolver.Views.AlgebraicIdentitiesView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:MathSolver.Controls"
+    xmlns:localization="clr-namespace:MathSolver.MarkupExtensions"
+    BackgroundColor="Transparent">
+
+    <Grid RowDefinitions="Auto,*">
+        <VerticalStackLayout Style="{StaticResource SolverFixedHeaderStyle}">
+            <VerticalStackLayout Style="{StaticResource SolverHeroStyle}">
+                <Label
+                    Text="{localization:Translate Formula.AlgebraicIdentities.Title}"
+                    Style="{StaticResource SolverHeroTitleStyle}"
+                    SemanticProperties.HeadingLevel="Level1" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Style="{StaticResource SolverScrollableContentStyle}">
+                <Grid
+                    x:Name="IdentityCards"
+                    ColumnDefinitions="*"
+                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                    ColumnSpacing="12"
+                    RowSpacing="12"
+                    controls:AdaptiveColumns.MinimumColumnWidth="358" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentView>

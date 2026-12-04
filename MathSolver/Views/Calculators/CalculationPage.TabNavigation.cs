@@ -7,8 +7,8 @@ namespace MathSolver.Views;
 public partial class CalculationPage
 {
     private static readonly string[] CalculationTypeKeys =
-        ["Basic", "NumberTheory", "Average", "PowerRoot", "Fraction", "FindX", "Quadratic", "Geometry", "Matrix"];
-    private readonly Button[] _calculationTypeChoices = new Button[9];
+        ["Basic", "NumberTheory", "Average", "PowerRoot", "Fraction", "FindX", "Quadratic", "Geometry", "CompositeExpression", "AlgebraicIdentities", "Matrix"];
+    private readonly Button[] _calculationTypeChoices = new Button[CalculationTypeKeys.Length];
     private readonly SearchBar _calculationTypeSearch = new();
     private readonly Label _calculationTypeHeading = new(), _calculationTypeEmpty = new();
     private readonly Button _calculationTypeClose = new() { Text = "\u00d7", FontSize = 24, Padding = 0 };

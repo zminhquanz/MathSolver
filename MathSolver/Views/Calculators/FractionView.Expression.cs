@@ -27,9 +27,6 @@ public partial class FractionView
         FractionExpressionInputPanel.IsVisible = FractionExpressionInputTitleLabel.IsVisible = isExpression;
         OperationCard.IsVisible = !isExpression;
         CommonDenominatorButton.IsVisible = isFraction;
-        FullExpressionMathView.ParseArithmeticExpressions = UseTextbookMath;
-        AnswerMathView.ParseArithmeticExpressions = UseTextbookMath;
-        OnPropertyChanged(nameof(UseTextbookMath));
         if (!isExpression)
             FractionExpressionEditor.CloseKeys();
 
@@ -84,17 +81,24 @@ public partial class FractionView
     {
         Dispatcher.Dispatch(() =>
         {
-            if (_inputMode == FractionInputMode.Expression && FractionScrollView.Handler is not null)
+            if (_inputMode == FractionInputMode.Expression && FractionExpressionEditor.IsKeypadOpen &&
+                FractionScrollView.Handler is not null)
                 _ = FractionScrollView.ScrollToAsync(FractionExpressionEditor, ScrollToPosition.Start, animated: true);
         });
     }
 
     private void CalculateFractionExpression()
     {
+        string expression = FractionExpressionEditor.Expression;
+        if (string.IsNullOrWhiteSpace(expression))
+        {
+            ShowFractionExpressionError(RationalExpressionError.Empty);
+            return;
+        }
+
         try
         {
-            var result = RationalExpressionEngine.Shared.Evaluate(FractionExpressionEditor.Expression,
-                preferDecimalNotation: true, allowMathTemplates: true, includeWorkedSteps: true);
+            var result = RationalExpressionEngine.Shared.EvaluateFractionExpression(expression);
             PublishRationalResult(result, result.IsApproximate
                 ? RationalExpressionEngine.FormatApproximation(result.Result)
                 : result.Result.ToString());
@@ -102,9 +106,19 @@ public partial class FractionView
         }
         catch (RationalExpressionException error)
         {
-            ShowError(ExpressionText("Error." + error.Error));
-            FractionExpressionEditor.FocusInput();
+            ShowFractionExpressionError(error.Error);
         }
+    }
+
+    private void ShowFractionExpressionError(RationalExpressionError error)
+    {
+        ShowError(ExpressionText("Error." + error));
+        FractionExpressionEditor.FocusInput();
+        Dispatcher.Dispatch(() =>
+        {
+            if (ErrorBorder.IsVisible && FractionScrollView.IsLoaded && FractionScrollView.Handler is not null)
+                _ = FractionScrollView.ScrollToAsync(ErrorBorder, ScrollToPosition.MakeVisible, animated: false);
+        });
     }
 
     private void CalculateMixedNumbers()

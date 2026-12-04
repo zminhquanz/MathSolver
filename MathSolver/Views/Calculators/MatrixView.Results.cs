@@ -66,6 +66,7 @@ public sealed partial class MatrixView
         _resultSummary.FontSize = 13;
         _resultSummary.MaxLines = 2;
         _resultSummary.FontAttributes = FontAttributes.Bold;
+        _resultSummary.HorizontalTextAlignment = TextAlignment.Center;
         _resultCard = new Border { Padding = 0, StrokeThickness = 0, BackgroundColor = Colors.Transparent, Content = _resultSummary };
         _resultCard.IsVisible = false;
         return _resultCard;
@@ -214,8 +215,11 @@ public sealed partial class MatrixView
         var answer = SolutionText($"{solution.Cell} = {solution.Answer.ToString(CultureInfo.InvariantCulture)}");
         answer.FontSize = 22;
         answer.FontAttributes = FontAttributes.Bold;
+        answer.HorizontalTextAlignment = TextAlignment.Center;
         answer.SetDynamicResource(Label.TextColorProperty, "ContentAccentTextColor");
-        _solutionSteps.Add(new VerticalStackLayout { Spacing = 6, Children = { SolutionText(T("CellAnswer"), secondary: true), answer } });
+        var answerTitle = SolutionText(T("CellAnswer"), secondary: true);
+        answerTitle.HorizontalTextAlignment = TextAlignment.Center;
+        _solutionSteps.Add(new VerticalStackLayout { Spacing = 6, Children = { answerTitle, answer } });
     }
 
     private VerticalStackLayout SolutionStep(int number, string title, params string[] lines)

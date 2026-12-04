@@ -157,6 +157,8 @@ public partial class MathPuzzlePage
         // the question and draft stay intact.
         if (EssayWorkEditor.IsFocused)
             await ScrollToPracticeElementAsync(EssayWorkEditor, ScrollToPosition.MakeVisible);
+        else if (_quizFractionDraft?.IsFocused == true)
+            await ScrollToPracticeElementAsync(QuizFractionDraftHost, ScrollToPosition.MakeVisible);
     }
 
     private async Task ScrollToPracticeElementAsync(View target, ScrollToPosition position)

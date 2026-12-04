@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<base:LocalizedSolverView
+    x:Class="MathSolver.Views.AlgebraicIdentitySolverView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:base="clr-namespace:MathSolver.Views.Base"
+    xmlns:controls="clr-namespace:MathSolver.Controls"
+    xmlns:localization="clr-namespace:MathSolver.MarkupExtensions"
+    BackgroundColor="Transparent">
+
+    <base:LocalizedSolverView.Resources>
+        <Style x:Key="IdentityInputStyle" TargetType="Entry">
+            <Setter Property="MinimumHeightRequest" Value="{DynamicResource Density.ControlHeight}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{DynamicResource WallpaperTextPrimaryColor}" />
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
+            <Setter Property="FlowDirection" Value="LeftToRight" />
+            <Setter Property="IsSpellCheckEnabled" Value="False" />
+            <Setter Property="IsTextPredictionEnabled" Value="False" />
+        </Style>
+    </base:LocalizedSolverView.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout Style="{StaticResource SolverFixedHeaderStyle}">
+            <VerticalStackLayout Style="{StaticResource SolverHeroStyle}">
+                <controls:EmojiLabel Text="🟰" Style="{StaticResource SolverHeroSymbolStyle}" />
+                <Label
+                    Text="{localization:Translate Calculation.Tabs.AlgebraicIdentities}"
+                    Style="{StaticResource SolverHeroTitleStyle}"
+                    SemanticProperties.HeadingLevel="Level1" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+
+        <ScrollView x:Name="WorkspaceScroll" Grid.Row="1" controls:SolverWorkspace.IsEnabled="True">
+            <VerticalStackLayout Style="{StaticResource SolverScrollableContentStyle}">
+                <Border Style="{StaticResource SolverCardStyle}">
+                    <VerticalStackLayout Spacing="{DynamicResource Density.Spacing}">
+                        <Grid
+                            ColumnDefinitions="*,*"
+                            ColumnSpacing="{DynamicResource Density.SmallSpacing}"
+                            RowSpacing="{DynamicResource Density.SmallSpacing}"
+                            controls:AdaptiveColumns.MinimumColumnWidth="100">
+                            <Button
+                                x:Name="CoefficientModeButton"
+                                Text="{localization:Translate AlgebraicIdentitySolver.Mode.Coefficients}"
+                                Style="{StaticResource SolverChoiceButtonStyle}"
+                                LineBreakMode="WordWrap"
+                                Clicked="OnModeClicked" />
+                            <Button
+                                x:Name="ExpansionModeButton"
+                                Grid.Column="1"
+                                Text="{localization:Translate AlgebraicIdentitySolver.Mode.Expansion}"
+                                Style="{StaticResource SolverChoiceButtonStyle}"
+                                LineBreakMode="WordWrap"
+                                Clicked="OnModeClicked" />
+                        </Grid>
+
+                        <VerticalStackLayout x:Name="CoefficientInputPanel" Spacing="{DynamicResource Density.Spacing}">
+                            <Label
+                                Text="{localization:Translate AlgebraicIdentitySolver.InputHint}"
+                                Style="{StaticResource SolverSupportingTextStyle}" />
+
+                            <Grid
+                                ColumnDefinitions="*"
+                                RowDefinitions="Auto,Auto"
+                                ColumnSpacing="{DynamicResource Density.Spacing}"
+                                RowSpacing="{DynamicResource Density.Spacing}"
+                                controls:AdaptiveColumns.MinimumColumnWidth="176">
+                                <VerticalStackLayout Spacing="{DynamicResource Density.SmallSpacing}">
+                                    <Label
+                                        Style="{StaticResource SolverSectionTitleStyle}"
+                                        Text="{localization:Translate AlgebraicIdentitySolver.ValueA}" />
+                                    <Border Style="{StaticResource SolverInputBorderStyle}">
+                                        <Entry
+                                            x:Name="ValueAEntry"
+                                            SemanticProperties.Hint="{localization:Translate AlgebraicIdentitySolver.ValueA}"
+                                            Style="{StaticResource IdentityInputStyle}"
+                                            Keyboard="Numeric"
+                                            ReturnType="Next"
+                                            HandlerChanged="OnInputHandlerChanged"
+                                            Completed="OnFirstCompleted"
+                                            TextChanged="OnInputChanged" />
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Grid.Row="1" Spacing="{DynamicResource Density.SmallSpacing}">
+                                    <Label
+                                        Style="{StaticResource SolverSectionTitleStyle}"
+                                        Text="{localization:Translate AlgebraicIdentitySolver.ValueB}" />
+                                    <Border Style="{StaticResource SolverInputBorderStyle}">
+                                        <Entry
+                                            x:Name="ValueBEntry"
+                                            SemanticProperties.Hint="{localization:Translate AlgebraicIdentitySolver.ValueB}"
+                                            Style="{StaticResource IdentityInputStyle}"
+                                            Keyboard="Numeric"
+                                            ReturnType="Done"
+                                            HandlerChanged="OnInputHandlerChanged"
+                                            Completed="OnCalculateClicked"
+                                            TextChanged="OnInputChanged" />
+                                    </Border>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout
+                            x:Name="ExpansionInputPanel"
+                            IsVisible="False"
+                            Spacing="{DynamicResource Density.SmallSpacing}">
+                            <Label
+                                Style="{StaticResource SolverSectionTitleStyle}"
+                                Text="{localization:Translate AlgebraicIdentitySolver.Expression}" />
+                            <Border Style="{StaticResource SolverInputBorderStyle}">
+                                <Entry
+                                    x:Name="ExpressionEntry"
+                                    SemanticProperties.Hint="{localization:Translate AlgebraicIdentitySolver.Expression}"
+                                    Style="{StaticResource IdentityInputStyle}"
+                                    Keyboard="Default"
+                                    Placeholder="{localization:Translate AlgebraicIdentitySolver.ExpressionExample}"
+                                    PlaceholderColor="{DynamicResource WallpaperTextSecondaryColor}"
+                                    ReturnType="Done"
+                                    Completed="OnCalculateClicked"
+                                    TextChanged="OnInputChanged" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <Label
+                            x:Name="ErrorLabel"
+                            IsVisible="False"
+                            Style="{StaticResource SolverSupportingTextStyle}"
+                            TextColor="{DynamicResource ContentDangerTextColor}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    x:Name="ResultsSection"
+                    controls:SolverWorkspace.StartsResult="True"
+                    IsVisible="False"
+                    Style="{StaticResource SolverCardStyle}"
+                    Stroke="{DynamicResource WallpaperPrimaryBorderBrush}">
+                    <VerticalStackLayout Spacing="{DynamicResource Density.Spacing}">
+                        <Label
+                            x:Name="ResultsHeading"
+                            HorizontalTextAlignment="Center"
+                            LineBreakMode="WordWrap"
+                            Style="{StaticResource SolverSectionTitleStyle}"
+                            SemanticProperties.HeadingLevel="Level2" />
+                        <ContentView x:Name="ResultBody" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Border Grid.Row="2" Style="{StaticResource SolverActionBarStyle}">
+            <Grid ColumnDefinitions="*,*" Style="{StaticResource SolverFooterActionButtonsStyle}">
+                <Button
+                    controls:ActionIcon.Key="Actions.Calculate"
+                    Text="{localization:Translate Actions.Calculate, ActionIcons=True}"
+                    Style="{StaticResource SolverPrimaryActionStyle}"
+                    Clicked="OnCalculateClicked" />
+                <Button
+                    Grid.Column="1"
+                    controls:ActionIcon.Key="Actions.Clear"
+                    Text="{localization:Translate Actions.Clear, ActionIcons=True}"
+                    Style="{StaticResource SolverSecondaryActionStyle}"
+                    Clicked="OnClearClicked" />
+            </Grid>
+        </Border>
+    </Grid>
+</base:LocalizedSolverView>

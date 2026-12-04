@@ -286,6 +286,7 @@
                         <VerticalStackLayout Spacing="14">
                             <Label
                                 Text="{localization:Translate PowerRoot.ResultTitle}"
+                                HorizontalTextAlignment="Center"
                                 FontSize="20"
                                 FontAttributes="Bold"
                                 TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
@@ -402,6 +403,7 @@
                         <VerticalStackLayout Spacing="14">
                             <Label
                                 Text="{localization:Translate PowerRoot.RootResultTitle}"
+                                HorizontalTextAlignment="Center"
                                 FontSize="20"
                                 FontAttributes="Bold"
                                 TextColor="{DynamicResource WallpaperTextPrimaryColor}" />

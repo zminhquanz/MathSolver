@@ -10,19 +10,22 @@ public partial class FormulaPage
 
     private VisualElement GetFormulaNavigationButton(FormulaSubTab tab) => AndroidFormulaSubTabBar.IsVisible
         ? AndroidFormulaSubTabBar
-        : tab switch
+        : GetDesktopFormulaTabButton(tab);
+
+    private Button GetDesktopFormulaTabButton(FormulaSubTab tab) => tab switch
     {
         FormulaSubTab.UnknownComponent => UnknownComponentTabButton,
         FormulaSubTab.Proportion => ProportionTabButton,
         FormulaSubTab.Motion => MotionTabButton,
         FormulaSubTab.Average => AverageTabButton,
         FormulaSubTab.Measurement => MeasurementTabButton,
-        _ => GeometryTabButton
+        FormulaSubTab.Geometry => GeometryTabButton,
+        FormulaSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabButton,
+        _ => UnknownComponentTabButton
     };
 
-    private static readonly string[] FormulaTypeKeys =
-        ["UnknownComponent", "Proportion", "Motion", "Average", "Measurement", "Geometry"];
-    private readonly Button[] _formulaTypeChoices = new Button[6];
+    private static readonly string[] FormulaTypeKeys = Enum.GetNames<FormulaSubTab>();
+    private readonly Button[] _formulaTypeChoices = new Button[FormulaTypeKeys.Length];
     private readonly SearchBar _formulaTypeSearch = new();
     private readonly Label _formulaTypeHeading = new(), _formulaTypeEmpty = new();
     private readonly Button _formulaTypeClose = new() { Text = "\u00d7", FontSize = 24, Padding = 0 };

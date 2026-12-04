@@ -60,7 +60,8 @@
                 </Border>
                 <Border x:Name="ResultBorder" controls:SolverWorkspace.StartsResult="True" IsVisible="False" Style="{StaticResource SolverCardStyle}">
                     <VerticalStackLayout Spacing="14">
-                        <Label x:Name="ResultTitle" Style="{StaticResource SolverSectionTitleStyle}" />
+                        <Label x:Name="ResultTitle" Style="{StaticResource SolverSectionTitleStyle}"
+                               HorizontalTextAlignment="Center" />
                         <Label x:Name="ResultLabel" FontSize="32" FontAttributes="Bold" HorizontalTextAlignment="Center"
                                LineBreakMode="CharacterWrap" TextColor="{DynamicResource ContentAccentTextColor}" />
 

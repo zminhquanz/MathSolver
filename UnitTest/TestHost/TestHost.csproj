@@ -36,6 +36,8 @@
     <Compile Include="../../MathSolver/Services/Quizzes/*.cs" Link="Services/Quizzes/%(Filename)%(Extension)" />
     <Compile Include="../../MathSolver/Services/Localization/QuizLocalizationOverrides.cs" Link="QuizLocalizationOverrides.cs" />
     <Compile Include="../../MathSolver/Services/Formatting/RationalDecimalFormatter.cs" Link="Services/Formatting/RationalDecimalFormatter.cs" />
+    <Compile Include="../../MathSolver/Services/Formatting/MathNumberDisplay.cs" Link="Services/Formatting/MathNumberDisplay.cs" />
+    <Compile Include="../../MathSolver/Services/Formatting/IntegerInputFormatter.cs" Link="Services/Formatting/IntegerInputFormatter.cs" />
     <Compile Include="../../MathSolver/Services/Formatting/TextbookFractionParser.cs" Link="Services/Formatting/TextbookFractionParser.cs" />
     <Compile Include="../../MathSolver/Services/Formatting/AccessibleMathText.cs" Link="Services/Formatting/AccessibleMathText.cs" />
     <Compile Include="../../MathSolver/Services/Formatting/MatrixSolutionPresentation.cs" Link="Services/Formatting/MatrixSolutionPresentation.cs" />

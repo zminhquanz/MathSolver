@@ -476,11 +476,13 @@
                     <VerticalStackLayout Spacing="12">
                         <Label
                             Text="Kết quả"
+                            HorizontalTextAlignment="Center"
                             FontSize="22"
                             FontAttributes="Bold"
                             TextColor="{DynamicResource ContentAccentTextColor}" />
                         <Label
                             x:Name="ResultShapeLabel"
+                            HorizontalTextAlignment="Center"
                             FontSize="19"
                             FontAttributes="Bold"
                             TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
@@ -498,36 +500,27 @@
                                         <Border.StrokeShape>
                                             <RoundRectangle CornerRadius="10" />
                                         </Border.StrokeShape>
-                                        <Grid
-                                            RowDefinitions="Auto,Auto"
-                                            ColumnDefinitions="*,Auto"
-                                            RowSpacing="5"
-                                            ColumnSpacing="12">
+                                        <VerticalStackLayout Spacing="5">
                                             <Label
-                                                Grid.Row="0"
-                                                Grid.Column="0"
                                                 Text="{Binding Title}"
                                                 FontSize="17"
                                                 FontAttributes="Bold"
+                                                HorizontalTextAlignment="Center"
                                                 TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
                                             <Label
-                                                Grid.Row="0"
-                                                Grid.Column="1"
                                                 Text="{Binding Value}"
                                                 FontSize="19"
                                                 FontAttributes="Bold"
-                                                HorizontalTextAlignment="End"
-                                                LineBreakMode="WordWrap"
+                                                HorizontalTextAlignment="Center"
+                                                LineBreakMode="CharacterWrap"
                                                 TextColor="{DynamicResource ContentAccentTextColor}" />
                                             <Label
-                                                Grid.Row="1"
-                                                Grid.Column="0"
-                                                Grid.ColumnSpan="2"
                                                 Text="{Binding Formula}"
                                                 FontSize="15"
+                                                HorizontalTextAlignment="Center"
                                                 LineBreakMode="WordWrap"
                                                 TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
-                                        </Grid>
+                                        </VerticalStackLayout>
                                     </Border>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>

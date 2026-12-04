@@ -8,7 +8,10 @@ public enum RationalExpressionError
     DivisionByZero,
     TooLarge,
     InvalidRootDegree,
-    NonRealRoot
+    NonRealRoot,
+    InvalidExponent,
+    UndefinedPower,
+    MissingFractionOperand
 }
 
 public sealed class RationalExpressionException(RationalExpressionError error) : FormatException(error.ToString())
@@ -19,7 +22,7 @@ public sealed class RationalExpressionException(RationalExpressionError error) :
 public enum RationalExpressionStepKind
 {
     Add, Subtract, Multiply, Divide, Simplify, Root, Power, Percent, ConvertMixed,
-    CommonDenominator, NormalizeDenominator, ComplexFraction
+    CommonDenominator, NormalizeDenominator, ComplexFraction, Negate
 }
 
 public sealed record RationalExpressionStep(RationalExpressionStepKind Kind, IReadOnlyList<string> MathLines)

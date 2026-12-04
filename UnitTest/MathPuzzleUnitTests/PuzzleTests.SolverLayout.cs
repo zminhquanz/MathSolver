@@ -56,5 +56,16 @@ internal static partial class PuzzleTests
         Require(ResponsiveLayoutPolicy.Columns(366, 140, 2, 10, 1) == 2 &&
             ResponsiveLayoutPolicy.Columns(366, 140, 2, 10, 1.5) == 1,
             "Fixed actions should share one phone row normally, but stack when enlarged text needs more width.");
+        Require(!ResponsiveLayoutPolicy.UseWideScientificKeypad(334, 1) &&
+            !ResponsiveLayoutPolicy.UseWideScientificKeypad(535, 1) &&
+            ResponsiveLayoutPolicy.UseWideScientificKeypad(536, 1) &&
+            ResponsiveLayoutPolicy.UseWideScientificKeypad(720, 1) &&
+            !ResponsiveLayoutPolicy.UseWideScientificKeypad(720, 1.5),
+            "Choose the scientific keypad layout from the editor width and scaled key size.");
+        Require(!ResponsiveLayoutPolicy.UseWideFractionKeypad(475, 1) &&
+            ResponsiveLayoutPolicy.UseWideFractionKeypad(476, 1) &&
+            !ResponsiveLayoutPolicy.UseWideFractionKeypad(699, 1.5) &&
+            ResponsiveLayoutPolicy.UseWideFractionKeypad(700, 1.5),
+            "The fraction keypad should only use eight columns when all eight keys fit at the current text size.");
     }
 }

@@ -10,6 +10,10 @@ public sealed class FractionExpressionView : ContentView
     private readonly List<ScrollView> _boundedMathItems = [];
     private bool _rebuildQueued, _measureQueued;
     private int _visualGeneration;
+    public bool CompactLongNumbers { get; set; }
+
+    internal void RefreshNumberDisplay() => QueueRebuild();
+
     public static readonly BindableProperty ParseArithmeticExpressionsProperty = BindableProperty.Create(
         nameof(ParseArithmeticExpressions), typeof(bool), typeof(FractionExpressionView), false,
         propertyChanged: OnVisualPropertyChanged);
@@ -17,6 +21,14 @@ public sealed class FractionExpressionView : ContentView
     {
         get => (bool)GetValue(ParseArithmeticExpressionsProperty);
         set => SetValue(ParseArithmeticExpressionsProperty, value);
+    }
+    public static readonly BindableProperty UseCompositeSyntaxProperty = BindableProperty.Create(
+        nameof(UseCompositeSyntax), typeof(bool), typeof(FractionExpressionView), false,
+        propertyChanged: OnVisualPropertyChanged);
+    public bool UseCompositeSyntax
+    {
+        get => (bool)GetValue(UseCompositeSyntaxProperty);
+        set => SetValue(UseCompositeSyntaxProperty, value);
     }
     public static readonly BindableProperty ExpressionProperty =
         BindableProperty.Create(
@@ -200,7 +212,7 @@ public sealed class FractionExpressionView : ContentView
     {
         if (ParseArithmeticExpressions)
         {
-            var fragments = TextbookFractionParser.ParseLine(line);
+            var fragments = TextbookFractionParser.ParseLine(line, UseCompositeSyntax);
             if (fragments.Any(fragment => fragment.Math is not null))
                 return CreateTextbookLine(fragments);
         }
@@ -220,7 +232,7 @@ public sealed class FractionExpressionView : ContentView
         });
         if (!hasFraction)
         {
-            Label textLine = CreateTextToken(line);
+            Label textLine = CreateTextToken(FormatLongNumbers(line));
             textLine.HorizontalTextAlignment = HorizontalTextAlignment;
             textLine.HorizontalOptions = WrapContent ? LayoutOptions.Fill : GetHorizontalLayoutOptions();
             bool numericLine = line.Any(char.IsDigit) && !line.Any(char.IsLetter);
@@ -286,7 +298,8 @@ public sealed class FractionExpressionView : ContentView
             if (fragment.Math is { } math)
                 items.AddRange(TopLevelMathViews(math));
             else
-                items.AddRange(fragment.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(CreateTextToken));
+                items.AddRange(fragment.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(text => CreateTextToken(FormatLongNumbers(text))));
         }
         if (!WrapContent)
         {
@@ -347,7 +360,7 @@ public sealed class FractionExpressionView : ContentView
     private IEnumerable<View> TopLevelMathViews(TextbookFractionParser.Node node)
     {
         // Fractions and mixed numbers stay intact; equations can wrap between operators.
-        if (node is TextbookFractionParser.Binary { Operator: not ("/" or "⁄") } binary)
+        if (node is TextbookFractionParser.Binary { Operator: not ("/" or "⁄" or "^") } binary)
         {
             foreach (var child in TopLevelMathViews(binary.Left)) yield return child;
             yield return CreateTextToken(MathSymbol(binary.Operator));
@@ -369,13 +382,12 @@ public sealed class FractionExpressionView : ContentView
         }
         return node switch
         {
-            TextbookFractionParser.Number number => CreateTextToken(BigInteger.TryParse(number.Text,
-                NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer) ? FormatIntegerForDisplay(integer) : number.Text),
+            TextbookFractionParser.Number number => CreateTextToken(FormatNumber(number)),
             TextbookFractionParser.Group group => Row(CreateTextToken(group.Opening.ToString()),
                 CreateMathNode(group.Content), CreateTextToken(group.Closing.ToString())),
             TextbookFractionParser.Unary unary => Row(CreateTextToken(MathSymbol(unary.Operator)), CreateMathNode(unary.Content)),
             TextbookFractionParser.Suffix suffix => Row(CreateMathNode(suffix.Content), CreateTextToken(suffix.Operator.ToString())),
-            TextbookFractionParser.Mixed mixed => Row(CreateTextToken(mixed.Whole.Text),
+            TextbookFractionParser.Mixed mixed => Row(CreateTextToken(FormatLongNumbers(mixed.Whole.Text)),
                 CreateFractionView(CreateMathNode(mixed.Numerator), CreateMathNode(mixed.Denominator))),
             TextbookFractionParser.Radical radical => ExpressionTemplateLayout.Radical(
                 CreateMathNode(radical.Radicand),
@@ -385,6 +397,17 @@ public sealed class FractionExpressionView : ContentView
             TextbookFractionParser.Binary binary => Row(CreateMathNode(binary.Left), CreateTextToken(MathSymbol(binary.Operator)), CreateMathNode(binary.Right)),
             _ => throw new ArgumentOutOfRangeException(nameof(node))
         };
+    }
+
+    private string FormatLongNumbers(string text) => CompactLongNumbers
+        ? MathNumberDisplay.Format(text, ".", ResultNumberDisplayMode.ShowFullNumbers)
+        : text;
+
+    private string FormatNumber(TextbookFractionParser.Number number)
+    {
+        string text = FormatLongNumbers(number.Text);
+        return text == number.Text && BigInteger.TryParse(text, NumberStyles.Integer,
+            CultureInfo.InvariantCulture, out var integer) ? FormatIntegerForDisplay(integer) : text;
     }
 
     private View CreateFractionView(View numerator, View denominator, double? minimumWidth = null)
@@ -507,7 +530,7 @@ public sealed class FractionExpressionView : ContentView
                 denominator);
         }
 
-        return CreateTextToken(token);
+        return CreateTextToken(FormatLongNumbers(token));
     }
 
     private Label CreateTextToken(string text) =>

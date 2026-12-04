@@ -16,7 +16,6 @@ public partial class FractionView : LocalizedSolverView
     private readonly FractionCalculationEngine _fractionEngine = new();
     private FractionInputMode _inputMode;
     private string _rationalAnswer = string.Empty;
-    public bool UseTextbookMath => _inputMode != FractionInputMode.Fraction;
     private bool _isCompact = DeviceInfo.Platform == DevicePlatform.Android;
     private bool _isUpdatingNumberText;
 
@@ -273,15 +272,8 @@ public partial class FractionView : LocalizedSolverView
             return;
         }
 
-        FullExpressionMathView.Expression =
-            LocalizationService.Translate(
-                FormatLargeIntegersForDisplay(
-                    result.FullExpression));
-
-        AnswerMathView.Expression =
-            LocalizationService.Translate(
-                FormatLargeIntegersForDisplay(
-                    result.ResultExpression));
+        FullExpressionMathView.Expression = LocalizationService.Translate(result.FullExpression);
+        AnswerMathView.Expression = LocalizationService.Translate(result.ResultExpression);
 
         foreach (FractionSolutionStep step
                  in result.Steps)
@@ -297,9 +289,13 @@ public partial class FractionView : LocalizedSolverView
 
     public void RefreshNumberDisplay()
     {
+        FractionExpressionEditor.RefreshNumberDisplay();
+        FractionExpressionPreview.RefreshNumberDisplay();
         if (ResultBorder.IsVisible)
         {
             CalculateFractions();
+            FullExpressionMathView.RefreshNumberDisplay();
+            AnswerMathView.RefreshNumberDisplay();
         }
     }
 
@@ -309,7 +305,7 @@ public partial class FractionView : LocalizedSolverView
     {
         await ResultClipboardService.CopyAsync(
             FractionCopyResultButton,
-            UseTextbookMath ? _rationalAnswer : AnswerMathView.Expression);
+            _inputMode != FractionInputMode.Fraction ? _rationalAnswer : AnswerMathView.Expression);
     }
 
     private void OnClearClicked(
@@ -920,9 +916,7 @@ public partial class FractionView : LocalizedSolverView
                  in source.MathLines)
         {
             displayStep.MathLines.Add(
-                LocalizationService.Translate(
-                    FormatLargeIntegersForDisplay(
-                        mathLine)));
+                LocalizationService.Translate(mathLine));
         }
 
         return displayStep;

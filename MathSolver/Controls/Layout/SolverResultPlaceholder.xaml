@@ -8,9 +8,11 @@
     <VerticalStackLayout Spacing="8">
         <Label Text="{localization:Translate Solver.Results.Title}"
                Style="{StaticResource SolverSectionTitleStyle}"
+               HorizontalTextAlignment="Center"
                SemanticProperties.HeadingLevel="Level2" />
         <Label Text="{localization:Translate Solver.Results.Empty}"
                FontSize="15" LineBreakMode="WordWrap"
+               HorizontalTextAlignment="Center"
                TextColor="{DynamicResource WallpaperTextSecondaryColor}" />
     </VerticalStackLayout>
 </Border>

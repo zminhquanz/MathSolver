@@ -1,5 +1,6 @@
 using MathSolver.Models;
 using MathSolver.Services;
+using MathSolver.Services.Core;
 using System.Numerics;
 using static MathSolver.Services.TextbookFractionParser;
 
@@ -45,6 +46,25 @@ internal static partial class PuzzleTests
         }
         Require(TryParse("6/8", out var unreduced) && unreduced is Binary { Left: Number { Text: "6" }, Right: Number { Text: "8" } },
             "Display must preserve unreduced operands rather than silently solve the exercise.");
+        var largeMixed = RationalExpressionEngine.Shared.EvaluateMixedNumbers(
+            (5, 3000000000000000000, 5000000000000000000),
+            (9, 7000000000000000000, 9000000000000000000), FractionOperation.Add);
+        string reduction = largeMixed.WorkedSteps.SelectMany(step => step.MathLines)
+            .First(line => line.Contains("88000000000000000000") && line.Contains('÷'));
+        Require(ParseLine(reduction).Single().Math is Binary { Left: Binary { Left: Binary
+            { Operator: "/", Left: Number { Text: "88000000000000000000" }, Right: Number { Text: "9000000000000000000" } } } },
+            "The large mixed-number reduction must keep its original numerator and denominator in the layout tree.");
+        Require(MathNumberDisplay.FormatInput("88000000000000000000", ".", false) == "8.8 × 10¹⁹" &&
+            MathNumberDisplay.FormatInput("9000000000000000000", ".", false) == "9 × 10¹⁸",
+            "Large operands must be formatted individually once the fraction structure has been parsed.");
+        const string draft = "5 3000000000000000000/5000000000000000000 +";
+        Require(MathNumberDisplay.FormatInput(draft, ".", false) == "5 (3 × 10¹⁸)/(5 × 10¹⁸) +" &&
+            MathNumberDisplay.FormatInput(draft, ".", true) == draft,
+            "Mixed-number input drafts must keep the original form in the full display mode.");
+        var productSteps = new FractionCalculationEngine().Calculate(3, 4, 2, 5, FractionOperation.Multiply).Steps;
+        Require(productSteps.SelectMany(step => step.MathLines).SelectMany(line => ParseLine(line))
+            .Any(part => part.Math is Binary { Operator: "/", Left: Binary { Operator: "×" }, Right: Binary { Operator: "×" } }),
+            "Fraction multiplication must keep both products inside the bar when the same textbook renderer renders its steps.");
         foreach (string text in new[] { "3/4 × 2/5", "3/4*2/5", "3 / 4 × 2 / 5 = ?", "2/3 × 2/3 = 4/9" })
         {
             var node = ParseLine(text).Single(part => part.Math is not null).Math!;

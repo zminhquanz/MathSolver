@@ -4,10 +4,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { svgContours } from './svg-contours.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const output = path.join(root, 'MathSolver/Resources/Icons/Navigation');
 const fontPath = path.join(root, 'MathSolver/Resources/Fonts/MathNavigationIcons.ttf');
 const icons = [];
+const updatedIcon = process.argv[2];
 let contours;
 const area = p => p.reduce((sum, a, i) => { const b = p[(i + 1) % p.length]; return sum + a[0]*b[1]-b[0]*a[1]; }, 0);
 function polygon(points, hole = false) {
@@ -44,7 +46,11 @@ icon('power_root',()=>{
   cross(4,4,6);two(14,2,.8);
   stroke([[3,16],[6,15],[9,21],[12,11],[21,11]]);line(15,16,20,16);
 });
-icon('fraction',()=>{stroke([[10,3.5],[12,2.5],[12,8]]);line(5,11.5,19,11.5);two(9.8,14.5,1.3);});
+icon('fraction',()=>{
+  stroke([[3,10],[6,7.7],[6,17.4]],2);line(3.6,17.4,8.3,17.4,2);
+  stroke([[13.3,5.6],[15.5,4],[15.5,9]],1.7);line(11,11.8,21,11.8,1.8);
+  two(13.5,14.6,1.2);
+});
 icon('unknown',()=>{
   cross(3,9,6);line(12,10,16,10);line(12,14,16,14);
   stroke([[18,6],[19,5],[21,5],[22,6],[22,8],[20,10],[20,13]],1.7);disc(20,17,1);
@@ -129,9 +135,35 @@ icon('action_select_all',()=>{
   for(const [x,y,dx,dy] of [[3,3,4,0],[10,3,4,0],[17,3,4,0],[3,21,4,0],[10,21,4,0],[17,21,4,0],[3,7,0,4],[3,14,0,3],[21,7,0,4],[21,14,0,3]])line(x,y,x+dx,y+dy,1.5);
   for(const y of [8,12,16])line(8,y,16,y,1.5);
 });
+icon('expression_composite',()=>{
+  const parenthesis = [[5.6,4],[3.9,6.2],[2.8,9],[2.4,12],[2.8,15],[3.9,17.8],[5.6,20]];
+  stroke(parenthesis);
+  stroke(parenthesis.map(([x,y])=>[24-x,y]));
+  line(6.3,12,10.2,12);line(8.25,9.8,8.25,14.2);
+  line(13.6,10,17.7,10);line(13.6,14,17.7,14);
+});
+icon('algebraic_identities',()=>{
+  // The four areas of (a + b)², paired with an equals sign.
+  polygon([[2,5.5],[15,5.5],[15,18.5],[2,18.5]]);
+  for (const [left,right] of [[3.75,6.75],[8.5,13.25]]) {
+    for (const [top,bottom] of [[7.25,10.25],[12,16.75]]) {
+      polygon([[left,top],[right,top],[right,bottom],[left,bottom]], true);
+    }
+  }
+  for (const y of [9.25,13]) {
+    polygon([[17.25,y],[22,y],[22,y+1.75],[17.25,y+1.75]]);
+  }
+});
 
 // Minimal, deterministic TrueType writer. The font is only a transport for our
 // SVG outlines: native FontImageSource can tint every glyph to exact TextColor.
+if (updatedIcon) {
+  if (!icons.some(icon => icon.name === updatedIcon)) throw new Error(`Unknown icon: ${updatedIcon}`);
+  for (const icon of icons) {
+    if (icon.name !== updatedIcon)
+      icon.contours = svgContours(await fs.readFile(path.join(output, icon.name + '.svg'), 'utf8'));
+  }
+}
 const u16 = n => {const b=Buffer.alloc(2);b.writeUInt16BE(n&65535);return b;};
 const i16 = n => {const b=Buffer.alloc(2);b.writeInt16BE(n);return b;};
 const u32 = n => {const b=Buffer.alloc(4);b.writeUInt32BE(n>>>0);return b;};
@@ -171,8 +203,9 @@ const font=cat(u32(0x10000),u16(tables.length),u16(power*16),u16(Math.log2(power
 font.writeUInt32BE((0xb1b0afba-checksum(font))>>>0,records.find(r=>r.tag==='head').offset+8);
 await fs.mkdir(output,{recursive:true});
 for(const icon of icons) {
+  if (updatedIcon && icon.name !== updatedIcon) continue;
   const d=icon.contours.map(p=>'M'+p.map(v=>v.join(' ')).join('L')+'Z').join('');
   await fs.writeFile(path.join(output,icon.name+'.svg'),`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="${d}"/></svg>\n`);
 }
 await fs.writeFile(fontPath,font);
-console.log(`Generated ${icons.length} SVG icons and ${font.length}-byte vector font.`);
+console.log(`Generated ${updatedIcon ? 1 : icons.length} SVG icons and ${font.length}-byte vector font.`);

@@ -15,14 +15,18 @@ public partial class MathPuzzlePage
         bool answering = _currentQuestion is not null && !_questionAnswered && _answerInputsEnabled && !IsGeneratingQuestion;
         SubmitEssayAnswerButton.IsVisible = !_questionAnswered;
         SubmitEssayAnswerButton.IsEnabled = answering && (_currentQuestion!.Mode == ArithmeticQuizMode.Essay
-            ? !string.IsNullOrWhiteSpace(EssayWorkEditor.Text) : _pendingAnswerButton is not null);
+            ? !string.IsNullOrWhiteSpace(EssayWorkEditor.Text) || _quizFractionDraft is not null : _pendingAnswerButton is not null);
         NextQuestionButton.IsVisible = _questionAnswered;
         NextQuestionButton.IsEnabled = _currentQuestion is not null && _questionAnswered && !IsGeneratingQuestion;
         RegenerateQuestionButton.IsVisible = !_questionAnswered;
         RegenerateQuestionButton.IsEnabled = !_questionAnswered && !IsGeneratingQuestion;
     }
 
-    private void OnEssayWorkTextChanged(object? sender, TextChangedEventArgs e) => UpdatePracticeActionState();
+    private void OnEssayWorkTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        ClearQuizFractionError();
+        UpdatePracticeActionState();
+    }
 
     private void OnTrueFalseAnswerClicked(object? sender, EventArgs e)
     {

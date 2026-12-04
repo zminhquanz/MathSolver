@@ -21,6 +21,8 @@ public static class MathNavigationCatalog
         "Formula.Tabs.Proportion" => "\ue909",
         "Formula.Tabs.Motion" => "\ue90a",
         "Formula.Tabs.Measurement" => "\ue90b",
+        "Calculation.Tabs.CompositeExpression" => "\ue920",
+        "Calculation.Tabs.AlgebraicIdentities" or "Formula.Tabs.AlgebraicIdentities" => "\ue921",
         _ => null
     };
 

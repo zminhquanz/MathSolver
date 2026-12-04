@@ -52,7 +52,7 @@
             <controls:MouseDragScrollView x:Name="CalculationSubTabScrollView" IsTabLayoutEnabled="True" UseUniformSizedTabs="True" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" VerticalScrollBarVisibility="Never" SizeChanged="OnCalculationSubTabGridSizeChanged">
             <Grid
                 x:Name="CalculationSubTabGrid"
-                ColumnDefinitions="*,*,*,*,*,*,*,*,*"
+                ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*"
                 RowDefinitions="Auto"
                 ColumnSpacing="8" RowSpacing="6" Padding="3,2">
 
@@ -120,7 +120,23 @@
                     TextColor="{DynamicResource WallpaperTextSecondaryColor}"
                     Clicked="OnGeometryTabClicked" />
 
-                <Button x:Name="MatrixTabButton" Grid.Column="8"
+                <Button
+                    x:Name="CompositeExpressionTabButton" Grid.Column="8"
+                    Text="{localization:Translate Calculation.Tabs.CompositeExpression}"
+                    controls:MathNavigationIcon.Key="Calculation.Tabs.CompositeExpression"
+                    Style="{StaticResource SolverSubTabButtonStyle}"
+                    TextColor="{DynamicResource WallpaperTextSecondaryColor}"
+                    Clicked="OnCompositeExpressionTabClicked" />
+
+                <Button
+                    x:Name="AlgebraicIdentitiesTabButton" Grid.Column="9"
+                    Text="{localization:Translate Calculation.Tabs.AlgebraicIdentities}"
+                    controls:MathNavigationIcon.Key="Calculation.Tabs.AlgebraicIdentities"
+                    Style="{StaticResource SolverSubTabButtonStyle}"
+                    TextColor="{DynamicResource WallpaperTextSecondaryColor}"
+                    Clicked="OnAlgebraicIdentitiesTabClicked" />
+
+                <Button x:Name="MatrixTabButton" Grid.Column="10"
                         Text="{localization:Translate Calculation.Tabs.Matrix}"
                         controls:MathNavigationIcon.Key="Calculation.Tabs.Matrix"
                         Style="{StaticResource SolverSubTabButtonStyle}"
@@ -504,6 +520,7 @@
 
                                 <Label
                                 Text="3. Kết quả"
+                                HorizontalTextAlignment="Center"
                                 FontSize="19"
                                 FontAttributes="Bold"
                                 TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
@@ -1014,6 +1031,12 @@
 
                 <controls:LazyContentView x:Name="GeometrySolverHost" ContentTemplate="{DataTemplate views:GeometryCalculatorView}" />
 
+            </Grid>
+            <Grid x:Name="CompositeExpressionTabContent" IsVisible="False">
+                <controls:LazyContentView x:Name="CompositeExpressionSolverHost" ContentTemplate="{DataTemplate views:CompositeExpressionView}" />
+            </Grid>
+            <Grid x:Name="AlgebraicIdentitiesTabContent" IsVisible="False">
+                <controls:LazyContentView x:Name="AlgebraicIdentitiesSolverHost" ContentTemplate="{DataTemplate views:AlgebraicIdentitySolverView}" />
             </Grid>
         </Grid>
         <ContentView x:Name="AllCalculationTypesOverlay" Grid.RowSpan="2" ZIndex="100"

@@ -19,16 +19,29 @@ public sealed class RationalExpressionEngine
     private static readonly Core.PowerRootEngine Roots = new();
 
     public RationalExpressionResult Evaluate(string? text, bool preferDecimalNotation = false, bool allowMathTemplates = false,
-        bool includeWorkedSteps = false)
+        bool includeWorkedSteps = false) =>
+        EvaluateCore(text, preferDecimalNotation, allowMathTemplates, includeWorkedSteps, composite: false);
+
+    public RationalExpressionResult EvaluateComposite(string? text) =>
+        EvaluateCore(text, preferDecimalNotation: true, allowMathTemplates: true, includeWorkedSteps: true, composite: true);
+
+    internal RationalExpressionResult EvaluateFractionExpression(string? text) =>
+        EvaluateCore(text, preferDecimalNotation: true, allowMathTemplates: true, includeWorkedSteps: true,
+            composite: false, requireFractionOperand: true);
+
+    private static RationalExpressionResult EvaluateCore(string? text, bool preferDecimalNotation, bool allowMathTemplates,
+        bool includeWorkedSteps, bool composite, bool requireFractionOperand = false)
     {
         if (string.IsNullOrWhiteSpace(text)) throw new RationalExpressionException(RationalExpressionError.Empty);
         if (text.Length > MaximumLength) throw new RationalExpressionException(RationalExpressionError.TooLong);
         var steps = new List<string>();
         List<WorkedOperation>? workedSteps = includeWorkedSteps ? [] : null;
         var parser = new Parser(text, preferDecimalNotation: preferDecimalNotation, steps: steps,
-            allowMathTemplates: allowMathTemplates, workedSteps: workedSteps);
+            allowMathTemplates: allowMathTemplates, workedSteps: workedSteps, composite: composite);
         if (!parser.TryReadExpression(out var value) || !parser.AtEnd)
             throw new RationalExpressionException(parser.Error);
+        if (requireFractionOperand && !parser.HasFractionOperand)
+            throw new RationalExpressionException(RationalExpressionError.MissingFractionOperand);
         return new(FormatForDisplay(text), value, parser.HasOperation, steps.AsReadOnly())
         {
             IsApproximate = parser.IsApproximate,
@@ -60,12 +73,13 @@ public sealed class RationalExpressionEngine
         return mantissa.ToString("G12", CultureInfo.CurrentCulture) + "e" + exponent.ToString(CultureInfo.InvariantCulture);
     }
 
-    public bool TryEvaluate(string? text, out ReducedFraction value, out bool hasOperation, bool preferDecimalNotation = false)
+    public bool TryEvaluate(string? text, out ReducedFraction value, out bool hasOperation, bool preferDecimalNotation = false,
+        bool allowMathTemplates = false)
     {
         value = default;
         hasOperation = false;
         if (string.IsNullOrEmpty(text) || text.Length > MaximumLength) return false;
-        var parser = new Parser(text, preferDecimalNotation: preferDecimalNotation);
+        var parser = new Parser(text, preferDecimalNotation: preferDecimalNotation, allowMathTemplates: allowMathTemplates);
         if (!parser.TryReadExpression(out var result) || !parser.AtEnd) return false;
         value = result;
         hasOperation = parser.HasOperation;
@@ -215,10 +229,11 @@ public sealed class RationalExpressionEngine
 
     private sealed class Parser(string text, bool trackStructure = false, bool fractionLiterals = true,
         bool preferDecimalNotation = false, List<string>? steps = null, bool allowMathTemplates = false,
-        List<WorkedOperation>? workedSteps = null)
+        List<WorkedOperation>? workedSteps = null, bool composite = false)
     {
         private int _position;
         private int _depth;
+        private bool _valueIsApproximate;
         internal RationalExpressionError Error { get; private set; } = RationalExpressionError.InvalidExpression;
 
         private bool CheckSize(Value value)
@@ -230,6 +245,7 @@ public sealed class RationalExpressionEngine
         }
 
         internal bool HasOperation { get; private set; }
+        internal bool HasFractionOperand { get; private set; }
         internal bool IsApproximate { get; private set; }
         internal string Structure { get; private set; } = string.Empty;
 
@@ -256,6 +272,7 @@ public sealed class RationalExpressionEngine
 
                 char operation = text[_position++];
                 string leftStructure = Structure;
+                bool leftIsApproximate = _valueIsApproximate;
                 if (!TryReadTerm(out Value right))
                     return false;
 
@@ -272,7 +289,7 @@ public sealed class RationalExpressionEngine
                                    right.Numerator * value.Denominator,
                         value.Denominator * right.Denominator);
                 if (!CheckSize(value)) return false;
-                RecordBinary(operation == '+' ? '+' : '−', left, right, value);
+                RecordBinary(operation == '+' ? '+' : '−', left, right, value, leftIsApproximate);
             }
         }
 
@@ -285,14 +302,13 @@ public sealed class RationalExpressionEngine
             while (true)
             {
                 SkipSpaces();
-                if (_position == text.Length ||
-                    (text[_position] is not ('×' or '*' or 'x' or 'X' or '·' or '÷' or '/' or ':') &&
-                     !(allowMathTemplates && text[_position] == FractionBar)))
+                if (_position == text.Length || !IsTermOperator(text[_position]))
                     return true;
 
                 char operation = text[_position++];
                 bool divides = operation is '÷' or '/' or ':' or FractionBar;
                 string leftStructure = Structure;
+                bool leftIsApproximate = _valueIsApproximate;
                 if (!TryReadFactor(out Value right))
                     return false;
 
@@ -317,20 +333,53 @@ public sealed class RationalExpressionEngine
                         value.Denominator * right.Denominator);
                 }
                 if (!CheckSize(value)) return false;
-                if (operation == FractionBar)
+                HasFractionOperand |= operation == FractionBar;
+                if (operation == FractionBar && !(composite && (leftIsApproximate || _valueIsApproximate)))
                     RecordFraction(left, right, value);
                 else
-                    RecordBinary(divides ? '÷' : '×', left, right, value);
+                    RecordBinary(divides ? '÷' : '×', left, right, value, leftIsApproximate);
             }
         }
 
-        private void RecordBinary(char operation, Value left, Value right, Value result)
+        private bool IsTermOperator(char symbol) => symbol is '×' or '*' or '·' or '÷' or '/' or ':' ||
+            (!composite && symbol is 'x' or 'X') || (allowMathTemplates && symbol == FractionBar);
+
+        private void RecordBinary(char operation, Value left, Value right, Value result, bool leftIsApproximate)
         {
+            bool rightIsApproximate = _valueIsApproximate;
+            _valueIsApproximate |= leftIsApproximate;
+            int precedence = operation is '+' or '−' ? 1 : 2;
+            if (composite && _valueIsApproximate)
+            {
+                var kind = operation switch
+                {
+                    '+' => RationalExpressionStepKind.Add,
+                    '−' => RationalExpressionStepKind.Subtract,
+                    '×' => RationalExpressionStepKind.Multiply,
+                    _ => RationalExpressionStepKind.Divide
+                };
+                string operands = $"{DisplayValue(left, leftIsApproximate)} {operation} {DisplayValue(right, rightIsApproximate)}";
+                RecordComputedValue(kind, operands, result, precedence);
+                return;
+            }
+
             steps?.Add($"{Operand(left)} {operation} {Operand(right)} = {result}");
             if (workedSteps is null) return;
             var derivation = new List<RationalExpressionStep>();
             AppendBinarySteps(derivation, operation, left, right, result);
-            workedSteps.Add(new(_depth, operation is '+' or '−' ? 1 : 2, derivation));
+            workedSteps.Add(new(_depth, precedence, derivation));
+        }
+
+        private static string DisplayValue(Value value, bool approximate) =>
+            approximate ? FormatApproximation(value) : value.ToString();
+
+        private void RecordComputedValue(RationalExpressionStepKind kind, string expression, Value value, int precedence = 3)
+        {
+            if (steps is null && workedSteps is null) return;
+            string relation = _valueIsApproximate ? "≈" : "=";
+            string line = $"{expression} {relation} {DisplayValue(value, _valueIsApproximate)}";
+            steps?.Add(line);
+            workedSteps?.Add(new(_depth, precedence, new[] { new RationalExpressionStep(kind, new[] { line }) }));
         }
 
         private void RecordFraction(Value numerator, Value denominator, Value result)
@@ -351,13 +400,14 @@ public sealed class RationalExpressionEngine
             if (derivation.Count != 0) workedSteps.Add(new(_depth, 3, derivation));
         }
 
-        private bool TryReadFactor(out Value value)
+        private bool TryReadFactor(out Value value, bool allowLiteralFraction = true)
         {
             value = default;
             SkipSpaces();
             if (_position == text.Length)
                 return false;
 
+            int firstStep = workedSteps?.Count ?? 0;
             bool negative = false;
             if (text[_position] is '+' or '-' or '−')
             {
@@ -366,6 +416,32 @@ public sealed class RationalExpressionEngine
                 SkipSpaces();
             }
 
+            if (!TryReadPrimary(negative && !composite, allowLiteralFraction, out value)) return false;
+            if (negative && !composite)
+            {
+                value = new Value(-value.Numerator, value.Denominator);
+                if (trackStructure) Structure = $"neg({Structure})";
+            }
+
+            if (!TryReadSuffix(ref value)) return false;
+            if (!composite) return true;
+            if (!TryReadCompositePower(ref value)) return false;
+
+            if (negative)
+            {
+                Value operand = value;
+                value = new Value(-value.Numerator, value.Denominator);
+                if (workedSteps?.Count > firstStep)
+                    RecordComputedValue(RationalExpressionStepKind.Negate,
+                        $"−({DisplayValue(operand, _valueIsApproximate)})", value);
+            }
+            return true;
+        }
+
+        private bool TryReadPrimary(bool negative, bool allowLiteralFraction, out Value value)
+        {
+            value = default;
+            _valueIsApproximate = false;
             bool isNumber = false;
             if (allowMathTemplates && _position < text.Length && text[_position] is '√' or '∛')
             {
@@ -397,7 +473,7 @@ public sealed class RationalExpressionEngine
             // literal. Treating the first slash as part of the factor also makes
             // expressions such as 1/2 ÷ 3/4 unambiguous while retaining ordinary
             // left-to-right division semantics for 24/4/2.
-            if (isNumber && fractionLiterals)
+            if (isNumber && fractionLiterals && allowLiteralFraction)
             {
                 int slashPosition = _position;
                 SkipSpaces();
@@ -408,7 +484,8 @@ public sealed class RationalExpressionEngine
                     string numeratorStructure = Structure;
                     if (!TryReadNumber(out Value denominator) ||
                         !denominator.Denominator.IsOne ||
-                        denominator.Numerator.IsZero)
+                        denominator.Numerator.IsZero ||
+                        (composite && HasPowerAhead()))
                     {
                         _position = slashPosition;
                         Structure = numeratorStructure;
@@ -416,6 +493,7 @@ public sealed class RationalExpressionEngine
                     else
                     {
                         HasOperation = true;
+                        HasFractionOperand = true;
                         Value numerator = value;
                         value = new Value(value.Numerator,
                             value.Denominator * denominator.Numerator);
@@ -431,12 +509,17 @@ public sealed class RationalExpressionEngine
                 }
             }
 
-            if (negative)
-            {
-                value = new Value(-value.Numerator, value.Denominator);
-                if (trackStructure) Structure = $"neg({Structure})";
-            }
+            return true;
+        }
 
+        private bool HasPowerAhead()
+        {
+            SkipSpaces();
+            return _position < text.Length && text[_position] is '^' or '²' or '³';
+        }
+
+        private bool TryReadSuffix(ref Value value)
+        {
             SkipSpaces();
             if (_position < text.Length && text[_position] is '%' or '²' or '³')
             {
@@ -453,16 +536,137 @@ public sealed class RationalExpressionEngine
                         value.Denominator * value.Denominator * value.Denominator)
                 };
                 if (!CheckSize(value)) return false;
-                if (steps is not null || workedSteps is not null)
+                var kind = suffix == '%' ? RationalExpressionStepKind.Percent : RationalExpressionStepKind.Power;
+                if (composite)
+                {
+                    string input = FormatPowerOperand(operand, _valueIsApproximate);
+                    RecordComputedValue(kind, input + suffix, value);
+                }
+                else if (steps is not null || workedSteps is not null)
                 {
                     string line = $"{Operand(operand)}{suffix} = {value}";
                     steps?.Add(line);
-                    var kind = suffix == '%' ? RationalExpressionStepKind.Percent : RationalExpressionStepKind.Power;
                     workedSteps?.Add(new(_depth, 3, new[] { new RationalExpressionStep(kind, new[] { line }) }));
                 }
             }
 
             return true;
+        }
+
+        private bool TryReadCompositePower(ref Value value)
+        {
+            SkipSpaces();
+            if (_position == text.Length || text[_position] != '^') return true;
+            _position++;
+
+            Value basis = value;
+            bool basisIsApproximate = _valueIsApproximate;
+            // An unparenthesized slash follows the power, while ^(a/b) keeps the fraction in the exponent.
+            if (++_depth > 20 || !TryReadFactor(out Value exponent, allowLiteralFraction: false)) return false;
+            _depth--;
+
+            bool exponentIsApproximate = _valueIsApproximate;
+            _valueIsApproximate |= basisIsApproximate;
+            if (!TryRaisePower(basis, exponent, exponentIsApproximate, out value)) return false;
+
+            HasOperation = true;
+            string power = $"{FormatPowerOperand(basis, basisIsApproximate)} ^ {FormatPowerOperand(exponent, exponentIsApproximate)}";
+            RecordComputedValue(RationalExpressionStepKind.Power, power, value);
+            return true;
+        }
+
+        private static string FormatPowerOperand(Value operand, bool approximate)
+        {
+            string displayed = DisplayValue(operand, approximate);
+            return operand.Numerator.Sign < 0 || (!approximate && !operand.Denominator.IsOne)
+                ? $"({displayed})" : displayed;
+        }
+
+        private bool TryRaisePower(Value basis, Value exponent, bool exponentIsApproximate, out Value value)
+        {
+            value = default;
+            if (exponent.Numerator.IsZero)
+            {
+                if (basis.Numerator.IsZero) { Error = RationalExpressionError.UndefinedPower; return false; }
+                value = new Value(BigInteger.One, BigInteger.One);
+                return true;
+            }
+            if (basis.Numerator.IsZero)
+            {
+                if (exponent.Numerator.Sign < 0) { Error = RationalExpressionError.DivisionByZero; return false; }
+                value = new Value(BigInteger.Zero, BigInteger.One);
+                return true;
+            }
+
+            bool negativeBasis = basis.Numerator.Sign < 0;
+            if (negativeBasis && exponentIsApproximate)
+            {
+                Error = RationalExpressionError.InvalidExponent;
+                return false;
+            }
+            if (negativeBasis && exponent.Denominator.IsEven)
+            {
+                Error = RationalExpressionError.NonRealRoot;
+                return false;
+            }
+            int sign = negativeBasis && !exponent.Numerator.IsEven ? -1 : 1;
+            if (BigInteger.Abs(basis.Numerator) == basis.Denominator)
+            {
+                value = new Value(sign, BigInteger.One);
+                return true;
+            }
+
+            if (!exponentIsApproximate)
+            {
+                if (exponent.Denominator.IsOne)
+                    return TryRaiseInteger(basis, exponent.Numerator, out value);
+                if (exponent.Denominator <= int.MaxValue &&
+                    TryExactRoot(basis, (int)exponent.Denominator, out Value root))
+                    return TryRaiseInteger(root, exponent.Numerator, out value);
+            }
+
+            double power = exponent.Numerator.Sign * Math.Pow(10, Log10Magnitude(exponent));
+            return TryCreateApproximation(sign, Log10Magnitude(basis) * power, out value);
+        }
+
+        private bool TryRaiseInteger(Value basis, BigInteger exponent, out Value value)
+        {
+            value = default;
+            BigInteger magnitude = BigInteger.Abs(exponent);
+            long bits = Math.Max(BigInteger.Abs(basis.Numerator).GetBitLength(), basis.Denominator.GetBitLength());
+            // This lower bound prevents work on powers that cannot fit in the result budget.
+            if (magnitude > int.MaxValue || magnitude * (bits - 1) >= MaximumValueBits)
+            {
+                Error = RationalExpressionError.TooLarge;
+                return false;
+            }
+
+            BigInteger numerator = BigInteger.Pow(basis.Numerator, (int)magnitude);
+            BigInteger denominator = BigInteger.Pow(basis.Denominator, (int)magnitude);
+            value = exponent.Sign < 0 ? new Value(denominator, numerator) : new Value(numerator, denominator);
+            return CheckSize(value);
+        }
+
+        private static double Log10Magnitude(Value value) =>
+            BigInteger.Log10(BigInteger.Abs(value.Numerator)) - BigInteger.Log10(value.Denominator);
+
+        private bool TryCreateApproximation(int sign, double logarithm, out Value value)
+        {
+            value = default;
+            if (!double.IsFinite(logarithm) || Math.Abs(logarithm) > MaximumValueBits * Math.Log10(2))
+            {
+                Error = RationalExpressionError.TooLarge;
+                return false;
+            }
+
+            IsApproximate = _valueIsApproximate = true;
+            int exponent = (int)Math.Floor(logarithm);
+            long digits = (long)Math.Round(Math.Pow(10, logarithm - exponent) * 100_000_000_000_000d);
+            int scale = exponent - 14;
+            value = scale >= 0
+                ? new Value(sign * digits * BigInteger.Pow(10, scale), BigInteger.One)
+                : new Value(sign * digits, BigInteger.Pow(10, -scale));
+            return CheckSize(value);
         }
 
         private bool TryReadMixed(ref Value whole, bool negative, out bool matched)
@@ -489,6 +693,7 @@ public sealed class RationalExpressionEngine
             if (numerator.Numerator <= 0 || numerator.Numerator >= denominator.Numerator) return false;
 
             matched = true;
+            HasFractionOperand = true;
             BigInteger wholePart = whole.Numerator;
             BigInteger improperNumerator = wholePart * denominator.Numerator + numerator.Numerator;
             whole = new Value(improperNumerator, denominator.Numerator);
@@ -520,7 +725,8 @@ public sealed class RationalExpressionEngine
             if (symbol == '√' && _position < text.Length && text[_position] == '[')
             {
                 if (!TryReadRootArgument('[', ']', out Value index)) return false;
-                if (!index.Denominator.IsOne || index.Numerator < 1 || index.Numerator > int.MaxValue)
+                if ((composite && _valueIsApproximate) || !index.Denominator.IsOne ||
+                    index.Numerator < 1 || index.Numerator > int.MaxValue)
                 {
                     Error = RationalExpressionError.InvalidRootDegree;
                     return false;
@@ -529,6 +735,7 @@ public sealed class RationalExpressionEngine
             }
 
             if (!TryReadRootArgument('(', ')', out Value operand)) return false;
+            bool operandIsApproximate = _valueIsApproximate;
             bool negative = operand.Numerator.Sign < 0;
             if (negative && degree % 2 == 0)
             {
@@ -536,30 +743,36 @@ public sealed class RationalExpressionEngine
                 return false;
             }
 
-            int sign = negative ? -1 : 1;
-            BigInteger magnitude = BigInteger.Abs(operand.Numerator);
-            if (Roots.TryGetExactIntegerRoot(magnitude, degree, out BigInteger numerator) &&
-                Roots.TryGetExactIntegerRoot(operand.Denominator, degree, out BigInteger denominator))
+            bool exactRoot = TryExactRoot(operand, degree, out value);
+            if (!exactRoot && !TryCreateApproximation(negative ? -1 : 1, Log10Magnitude(operand) / degree, out value))
+                return false;
+
+            string radical = degree switch { 2 => "√", 3 => "∛", _ => $"√[{degree}]" };
+            if (composite)
             {
-                value = new Value(sign * numerator, denominator);
-                string radical = degree switch { 2 => "√", 3 => "∛", _ => $"√[{degree}]" };
+                RecordComputedValue(RationalExpressionStepKind.Root,
+                    $"{radical}({DisplayValue(operand, operandIsApproximate)})", value);
+            }
+            else if (exactRoot)
+            {
                 string line = $"{radical}({operand}) = {value}";
                 steps?.Add(line);
                 workedSteps?.Add(new(_depth, 3, new[] { new RationalExpressionStep(RationalExpressionStepKind.Root, new[] { line }) }));
             }
-            else
-            {
-                IsApproximate = true;
-                double logarithm = (BigInteger.Log10(magnitude) - BigInteger.Log10(operand.Denominator)) / degree;
-                int exponent = (int)Math.Floor(logarithm);
-                long digits = (long)Math.Round(Math.Pow(10, logarithm - exponent) * 100_000_000_000_000d);
-                int scale = exponent - 14;
-                value = scale >= 0
-                    ? new Value(sign * digits * BigInteger.Pow(10, scale), BigInteger.One)
-                    : new Value(sign * digits, BigInteger.Pow(10, -scale));
-            }
             HasOperation = true;
             return CheckSize(value);
+        }
+
+        private static bool TryExactRoot(Value operand, int degree, out Value value)
+        {
+            value = operand;
+            if (degree == 1) return true;
+            if (!Roots.TryGetExactIntegerRoot(BigInteger.Abs(operand.Numerator), degree, out BigInteger numerator) ||
+                !Roots.TryGetExactIntegerRoot(operand.Denominator, degree, out BigInteger denominator))
+                return false;
+
+            value = new Value(operand.Numerator.Sign * numerator, denominator);
+            return true;
         }
 
         private bool TryReadRootArgument(char opening, char closing, out Value value)
@@ -579,7 +792,7 @@ public sealed class RationalExpressionEngine
             int start = _position;
             while (_position < text.Length && char.IsAsciiDigit(text[_position]))
                 _position++;
-            if (_position == start)
+            if (_position == start && !(composite && _position < text.Length && text[_position] is '.' or ','))
                 return false;
 
             while (_position < text.Length && text[_position] is '.' or ',')
@@ -588,7 +801,7 @@ public sealed class RationalExpressionEngine
                 int digitsStart = _position;
                 while (_position < text.Length && char.IsAsciiDigit(text[_position]))
                     _position++;
-                if (_position == digitsStart || separator == start)
+                if (_position == digitsStart || (!composite && separator == start))
                     return false;
             }
 

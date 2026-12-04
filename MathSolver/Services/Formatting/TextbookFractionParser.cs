@@ -33,7 +33,7 @@ public static partial class TextbookFractionParser
 
     private static bool ContainsMathLayout(Node node) => node switch
     {
-        Radical or Binary { Operator: "/" or "⁄" } or Mixed => true,
+        Radical or Binary { Operator: "/" or "⁄" or "^" } or Mixed => true,
         Binary binary => ContainsMathLayout(binary.Left) || ContainsMathLayout(binary.Right),
         Group group => ContainsMathLayout(group.Content),
         Unary unary => ContainsMathLayout(unary.Content),
@@ -41,11 +41,11 @@ public static partial class TextbookFractionParser
         _ => false
     };
 
-    public static IReadOnlyList<Fragment> ParseLine(string line)
+    public static IReadOnlyList<Fragment> ParseLine(string line, bool generalPowers = false)
     {
         var result = new List<Fragment>();
         int plainStart = 0;
-        foreach (Match match in MathRunRegex().Matches(line))
+        foreach (Match match in (generalPowers ? CompositeMathRunRegex() : MathRunRegex()).Matches(line))
         {
             string text = match.Value.TrimEnd();
             // A period/comma at the end belongs to the sentence, not the denominator.
@@ -53,8 +53,9 @@ public static partial class TextbookFractionParser
             // Closing prose punctuation can follow a fraction inside a parenthetical sentence.
             while (text.EndsWith(')') && text.Count(character => character == ')') > text.Count(character => character == '('))
                 text = text[..^1].TrimEnd();
-            if (text.IndexOfAny(['/', '⁄', '√', '∛']) < 0 || DateRegex().IsMatch(text) ||
-                !TryParseCore(text, bindFractionOperands: true, out Node? node) || !ContainsMathLayout(node!)) continue;
+            if ((text.IndexOfAny(['/', '⁄', '√', '∛']) < 0 && !(generalPowers && text.Contains('^'))) ||
+                (!generalPowers && DateRegex().IsMatch(text)) ||
+                !TryParseCore(text, bindFractionOperands: true, generalPowers, out Node? node) || !ContainsMathLayout(node!)) continue;
             if (match.Index > plainStart) result.Add(new(line[plainStart..match.Index]));
             result.Add(new(text, node));
             plainStart = match.Index + text.Length;
@@ -64,16 +65,16 @@ public static partial class TextbookFractionParser
         return result;
     }
 
-    public static bool TryParse(string expression, out Node? node)
-        => TryParseCore(expression, bindFractionOperands: false, out node);
+    public static bool TryParse(string expression, out Node? node, bool generalPowers = false)
+        => TryParseCore(expression, bindFractionOperands: generalPowers, generalPowers, out node);
 
     private static char MatchingBracket(char opening) => opening switch { '[' => ']', '{' => '}', _ => ')' };
 
-    private static bool TryParseCore(string expression, bool bindFractionOperands, out Node? node)
+    private static bool TryParseCore(string expression, bool bindFractionOperands, bool generalPowers, out Node? node)
     {
         node = null;
         if (string.IsNullOrWhiteSpace(expression) || expression.Length > 4096) return false;
-        var reader = new Reader(expression, bindFractionOperands);
+        var reader = new Reader(expression, bindFractionOperands, generalPowers);
         if (!reader.TryReadRelation(out var parsed)) return false;
         reader.SkipSpace();
         if (reader.Position != expression.Length) return false;
@@ -84,7 +85,7 @@ public static partial class TextbookFractionParser
     // Incomplete input is normal while an Editor raises TextChanged. Every
     // grammar rule reports failure without throwing, including speculative
     // mixed-number reads and the nesting limit.
-    private sealed class Reader(string text, bool bindFractionOperands)
+    private sealed class Reader(string text, bool bindFractionOperands, bool generalPowers)
     {
         internal int Position;
         private int _depth;
@@ -134,15 +135,23 @@ public static partial class TextbookFractionParser
             return true;
         }
 
-        private bool TryReadFactor(out Node? node)
+        private bool TryReadFactor(out Node? node, bool allowLiteralFraction = true)
         {
-            if (!TryReadPrimary(out node)) return false;
+            if (!TryReadPrimary(out node, allowLiteralFraction)) return false;
             if (Peek() is '%' or '²' or '³')
                 node = new Suffix(text[Position++], node!);
-            return true;
+            if (!generalPowers || !Take('^')) return true;
+            if (++_depth > 32) { _depth--; return false; }
+            try
+            {
+                if (!TryReadFactor(out var exponent, allowLiteralFraction: false)) return false;
+                node = new Binary("^", node!, exponent!);
+                return true;
+            }
+            finally { _depth--; }
         }
 
-        private bool TryReadPrimary(out Node? node)
+        private bool TryReadPrimary(out Node? node, bool allowLiteralFraction)
         {
             node = null;
             if (++_depth > 32) { _depth--; return false; }
@@ -151,7 +160,9 @@ public static partial class TextbookFractionParser
                 if (Peek() is '+' or '-' or '−')
                 {
                     string op = text[Position++].ToString();
-                    if (!TryReadPrimary(out var operand)) return false;
+                    Node? operand;
+                    if (!(generalPowers ? TryReadFactor(out operand, allowLiteralFraction) :
+                        TryReadPrimary(out operand, allowLiteralFraction))) return false;
                     node = new Unary(op, operand!);
                     return true;
                 }
@@ -204,14 +215,17 @@ public static partial class TextbookFractionParser
                 }
                 // Display numeric a/b as one operand of × or ÷. Ordinary
                 // TryParse callers retain the original left-associative grammar.
-                if (bindFractionOperands)
+                if (bindFractionOperands && allowLiteralFraction)
                 {
                     Position = afterWhole;
                     if (Take('/') && Peek() is >= '0' and <= '9')
                     {
                         if (!TryReadNumber(out var denominator)) return false;
-                        node = new Binary("/", whole!, denominator!);
-                        return true;
+                        if (!generalPowers || Peek() is not ('^' or '²' or '³'))
+                        {
+                            node = new Binary("/", whole!, denominator!);
+                            return true;
+                        }
                     }
                     Position = afterWhole;
                 }
@@ -227,7 +241,8 @@ public static partial class TextbookFractionParser
             SkipSpace();
             int start = Position;
             while (Position < text.Length && text[Position] is >= '0' and <= '9') Position++;
-            if (Position == start) return false;
+            if (Position == start && !(generalPowers && Position + 1 < text.Length &&
+                text[Position] is '.' or ',' && char.IsAsciiDigit(text[Position + 1]))) return false;
             while (Position + 1 < text.Length && text[Position] is '.' or ',' && text[Position + 1] is >= '0' and <= '9')
             {
                 Position++;
@@ -244,6 +259,8 @@ public static partial class TextbookFractionParser
     // Keep -> in plain text, rather than parsing it as subtraction then comparison.
     [GeneratedRegex(@"(?<![\p{L}\p{N}_])(?:[+\-−(\[{]*[0-9√∛])(?:[0-9√∛\s.()\[\]{}+−*/⁄×÷%²³=<?≈]|-(?!>)|(?<!-)>|,(?=[0-9]))*", RegexOptions.CultureInvariant)]
     private static partial Regex MathRunRegex();
+    [GeneratedRegex(@"(?<![\p{L}\p{N}_])(?:[+\-−(\[{≈]*(?:[.,](?=[0-9]))?[0-9√∛])(?:[0-9√∛\s.()\[\]{}+−*/⁄×÷^%²³=<?≈]|-(?!>)|(?<!-)>|,(?=[0-9]))*", RegexOptions.CultureInvariant)]
+    private static partial Regex CompositeMathRunRegex();
     [GeneratedRegex(@"^\d{1,2}/\d{1,2}/\d{4}$", RegexOptions.CultureInvariant)]
     private static partial Regex DateRegex();
 }

@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<base:LocalizedSolverView
+    x:Class="MathSolver.Views.CompositeExpressionView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:base="clr-namespace:MathSolver.Views.Base"
+    xmlns:controls="clr-namespace:MathSolver.Controls"
+    xmlns:localization="clr-namespace:MathSolver.MarkupExtensions"
+    xmlns:models="clr-namespace:MathSolver.Models"
+    BackgroundColor="Transparent">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout Style="{StaticResource SolverFixedHeaderStyle}">
+            <VerticalStackLayout Style="{StaticResource SolverHeroStyle}">
+                <controls:EmojiLabel Text="🧮" Style="{StaticResource SolverHeroSymbolStyle}" />
+                <Label
+                    Text="{localization:Translate Calculation.Tabs.CompositeExpression}"
+                    Style="{StaticResource SolverHeroTitleStyle}"
+                    SemanticProperties.HeadingLevel="Level1" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+
+        <ScrollView
+            x:Name="WorkspaceScroll"
+            Grid.Row="1"
+            controls:SolverWorkspace.IsEnabled="True">
+            <VerticalStackLayout Style="{StaticResource SolverScrollableContentStyle}">
+                <Border Style="{StaticResource SolverCardStyle}">
+                    <VerticalStackLayout Spacing="12">
+                        <VerticalStackLayout x:Name="InputGuide" Spacing="8">
+                            <Label
+                                Text="{localization:Translate CompositeExpression.Input}"
+                                Style="{StaticResource SolverSectionTitleStyle}"
+                                SemanticProperties.HeadingLevel="Level2" />
+                            <Label
+                                Text="{localization:Translate CompositeExpression.Guide.Input}"
+                                Style="{StaticResource SolverSupportingTextStyle}" />
+                            <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                                <Grid.Resources>
+                                    <Style x:Key="InputSyntaxStyle" TargetType="Label" BasedOn="{StaticResource SolverSupportingTextStyle}">
+                                        <Setter Property="TextColor" Value="{DynamicResource ContentAccentTextColor}" />
+                                        <Setter Property="FontAttributes" Value="Bold" />
+                                    </Style>
+                                </Grid.Resources>
+                                <Label Text="1/2" Style="{StaticResource InputSyntaxStyle}" />
+                                <Label Grid.Column="1" Text="4 1/2" Style="{StaticResource InputSyntaxStyle}" />
+                                <Label
+                                    Grid.Column="2"
+                                    Text="{localization:Translate CompositeExpression.Guide.Fractions}"
+                                    Style="{StaticResource SolverSupportingTextStyle}" />
+                                <Label Grid.Row="1" Text="2^3" Style="{StaticResource InputSyntaxStyle}" />
+                                <Label Grid.Row="1" Grid.Column="1" Text="√[3](8)" Style="{StaticResource InputSyntaxStyle}" />
+                                <Label
+                                    Grid.Row="1"
+                                    Grid.Column="2"
+                                    Text="{localization:Translate CompositeExpression.Guide.PowersAndRoots}"
+                                    Style="{StaticResource SolverSupportingTextStyle}" />
+                            </Grid>
+                            <Label
+                                Text="{localization:Translate CompositeExpression.Guide.Order}"
+                                Style="{StaticResource SolverSupportingTextStyle}" />
+                        </VerticalStackLayout>
+
+                        <Label
+                            x:Name="ErrorLabel"
+                            Style="{StaticResource SolverSupportingTextStyle}"
+                            TextColor="{DynamicResource ContentDangerTextColor}"
+                            IsVisible="False" />
+                        <controls:FractionMathEditor
+                            x:Name="ExpressionEditor"
+                            UseScientificKeypad="True"
+                            ExpressionChanged="OnExpressionChanged"
+                            KeypadVisibilityChanged="OnKeypadVisibilityChanged" />
+                        <controls:FractionExpressionView
+                            x:Name="ExpressionPreview"
+                            IsVisible="False"
+                            ParseArithmeticExpressions="True"
+                            UseCompositeSyntax="True"
+                            WrapContent="True"
+                            MathFontSize="20" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    x:Name="AnswerCard"
+                    controls:SolverWorkspace.StartsResult="True"
+                    Style="{StaticResource SolverCardStyle}"
+                    IsVisible="False">
+                    <VerticalStackLayout Spacing="8">
+                        <Label
+                            Text="{localization:Translate CompositeExpression.Answer}"
+                            HorizontalTextAlignment="Center"
+                            Style="{StaticResource SolverSectionTitleStyle}"
+                            SemanticProperties.HeadingLevel="Level2" />
+                        <controls:FractionExpressionView
+                            x:Name="AnswerMath"
+                            HorizontalTextAlignment="Center"
+                            ParseArithmeticExpressions="True"
+                            UseCompositeSyntax="True"
+                            WrapContent="True"
+                            MathFontSize="24"
+                            MathColor="{DynamicResource ContentAccentTextColor}" />
+                        <Label
+                            x:Name="ApproximationNote"
+                            HorizontalTextAlignment="Center"
+                            Text="{localization:Translate CompositeExpression.ApproximationNote}"
+                            Style="{StaticResource SolverSupportingTextStyle}"
+                            IsVisible="False" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="StepsCard" Style="{StaticResource SolverCardStyle}" IsVisible="False">
+                    <VerticalStackLayout Spacing="12">
+                        <Label
+                            Text="{localization:Translate CompositeExpression.Steps}"
+                            Style="{StaticResource SolverSectionTitleStyle}"
+                            SemanticProperties.HeadingLevel="Level2" />
+                        <VerticalStackLayout x:Name="StepList" Spacing="16">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:FractionSolutionStep">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label
+                                            Text="{Binding Title}"
+                                            Style="{StaticResource SolverSectionTitleStyle}"
+                                            SemanticProperties.HeadingLevel="Level3" />
+                                        <Label
+                                            Text="{Binding Description}"
+                                            Style="{StaticResource SolverSupportingTextStyle}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding Description}" Value="">
+                                                    <Setter Property="IsVisible" Value="False" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding MathLines}" Spacing="4">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <controls:FractionExpressionView
+                                                        Expression="{Binding .}"
+                                                        ParseArithmeticExpressions="True"
+                                                        UseCompositeSyntax="True"
+                                                        WrapContent="True"
+                                                        MathFontSize="18" />
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Border Grid.Row="2" Style="{StaticResource SolverActionBarStyle}">
+            <Grid ColumnDefinitions="*,*" Style="{StaticResource SolverFooterActionButtonsStyle}">
+                <Button
+                    controls:ActionIcon.Key="Actions.Calculate"
+                    Text="{localization:Translate Actions.Calculate, ActionIcons=True}"
+                    Style="{StaticResource SolverPrimaryActionStyle}"
+                    Clicked="OnCalculateClicked" />
+                <Button
+                    Grid.Column="1"
+                    controls:ActionIcon.Key="Actions.Clear"
+                    Text="{localization:Translate Actions.Clear, ActionIcons=True}"
+                    Style="{StaticResource SolverSecondaryActionStyle}"
+                    Clicked="OnClearClicked" />
+            </Grid>
+        </Border>
+    </Grid>
+</base:LocalizedSolverView>

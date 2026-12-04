@@ -74,7 +74,7 @@ public partial class FormulaPage : ContentPage
         _androidSubTabSwipe = new AndroidSubTabSwipeNavigator(
             FormulaSubTabContentHost,
             () => (int)_selectedSubTab,
-            (int)FormulaSubTab.Geometry,
+            FormulaTypeKeys.Length - 1,
             index => SwitchFormulaSubTabAsync((FormulaSubTab)index));
 #endif
 
@@ -223,6 +223,9 @@ public partial class FormulaPage : ContentPage
             AverageContent);
 
         ResetTransitionTransform(
+            AlgebraicIdentitiesContent);
+
+        ResetTransitionTransform(
             FormulaSubTabAnimationHost);
 
         // Root không còn là animation host. Giữ root ở trạng thái chuẩn để
@@ -260,6 +263,7 @@ public partial class FormulaPage : ContentPage
         GeometryContent.IsVisible =
             _selectedSubTab ==
             FormulaSubTab.Geometry;
+        AlgebraicIdentitiesContent.IsVisible = _selectedSubTab == FormulaSubTab.AlgebraicIdentities;
 
         ResetTransitionTransform(
             FormulaSubTabAnimationHost);
@@ -791,6 +795,9 @@ public partial class FormulaPage : ContentPage
             FormulaSubTab.Measurement);
     }
 
+    private async void OnAlgebraicIdentitiesTabClicked(object? sender, EventArgs e) =>
+        await SwitchFormulaSubTabAsync(FormulaSubTab.AlgebraicIdentities);
+
     private async Task SwitchFormulaSubTabAsync(
         FormulaSubTab selectedTab)
     {
@@ -943,6 +950,7 @@ public partial class FormulaPage : ContentPage
         GeometryContent.IsVisible =
             selectedTab ==
             FormulaSubTab.Geometry;
+        AlgebraicIdentitiesContent.IsVisible = selectedTab == FormulaSubTab.AlgebraicIdentities;
 
         ResetTransitionTransform(
             UnknownComponentContent);
@@ -961,6 +969,8 @@ public partial class FormulaPage : ContentPage
 
         ResetTransitionTransform(
             GeometryContent);
+        ResetTransitionTransform(
+            AlgebraicIdentitiesContent);
 
         UpdateSubTabButtonStyles();
 
@@ -1030,6 +1040,7 @@ public partial class FormulaPage : ContentPage
             case FormulaSubTab.Motion: MotionFormulaHost.EnsureContent(); break;
             case FormulaSubTab.Average: AverageFormulaHost.EnsureContent(); break;
             case FormulaSubTab.Measurement: MeasurementFormulaHost.EnsureContent(); break;
+            case FormulaSubTab.AlgebraicIdentities: AlgebraicIdentitiesContent.EnsureContent(); break;
         }
     }
 
@@ -1055,6 +1066,8 @@ public partial class FormulaPage : ContentPage
 
             FormulaSubTab.Geometry =>
                 GeometryContent,
+            FormulaSubTab.AlgebraicIdentities =>
+                AlgebraicIdentitiesContent,
 
             _ =>
                 UnknownComponentContent
@@ -1080,26 +1093,15 @@ public partial class FormulaPage : ContentPage
 #if ANDROID
         AndroidFormulaSubTabBar.SetSelection((int)_selectedSubTab);
 #else
-        Button selectedButton =
-            _selectedSubTab switch
-            {
-                FormulaSubTab.UnknownComponent => UnknownComponentTabButton,
-                FormulaSubTab.Proportion => ProportionTabButton,
-                FormulaSubTab.Motion => MotionTabButton,
-                FormulaSubTab.Average => AverageTabButton,
-                FormulaSubTab.Measurement => MeasurementTabButton,
-                FormulaSubTab.Geometry => GeometryTabButton,
-                _ => UnknownComponentTabButton
-            };
-
         SelectionButtonStyler.Select(
-            selectedButton,
+            GetDesktopFormulaTabButton(_selectedSubTab),
             UnknownComponentTabButton,
             ProportionTabButton,
             MotionTabButton,
             AverageTabButton,
             MeasurementTabButton,
-            GeometryTabButton);
+            GeometryTabButton,
+            AlgebraicIdentitiesTabButton);
 #endif
     }
 
@@ -1129,15 +1131,7 @@ public partial class FormulaPage : ContentPage
         await Task.CompletedTask;
 #else
         if (!FormulaSubTabScrollView.CanUpdateTabLayout) return;
-        Button selected = tab switch
-        {
-            FormulaSubTab.UnknownComponent => UnknownComponentTabButton,
-            FormulaSubTab.Proportion => ProportionTabButton,
-            FormulaSubTab.Motion => MotionTabButton,
-            FormulaSubTab.Average => AverageTabButton,
-            FormulaSubTab.Measurement => MeasurementTabButton,
-            _ => GeometryTabButton
-        };
+        Button selected = GetDesktopFormulaTabButton(tab);
         try
         {
             if (selected.X >= FormulaSubTabScrollView.ScrollX - .5
@@ -1707,6 +1701,7 @@ public partial class FormulaPage : ContentPage
         Motion,
         Average,
         Measurement,
-        Geometry
+        Geometry,
+        AlgebraicIdentities
     }
 }

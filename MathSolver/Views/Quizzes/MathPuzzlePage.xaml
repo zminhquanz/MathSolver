@@ -1122,6 +1122,16 @@
                                         FontAttributes="Bold"
                                         TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
 
+                                    <VerticalStackLayout x:Name="QuizFractionInputPanel" IsVisible="False" Spacing="8">
+                                        <FlexLayout x:Name="QuizFractionKeysHost" Wrap="Wrap" AlignItems="Center" />
+                                        <Border x:Name="QuizFractionDraftHost" IsVisible="False" Padding="10"
+                                                StrokeShape="RoundRectangle 12"
+                                                Stroke="{DynamicResource WallpaperBorderBrush}"
+                                                BackgroundColor="{DynamicResource WallpaperSurfaceAltColor}" />
+                                        <Label x:Name="QuizFractionErrorLabel" IsVisible="False" FontSize="14"
+                                               TextColor="{DynamicResource ContentDangerTextColor}" />
+                                    </VerticalStackLayout>
+
                                     <Border
                                         Padding="12,8"
                                         BackgroundColor="{DynamicResource WallpaperSurfaceAltColor}"

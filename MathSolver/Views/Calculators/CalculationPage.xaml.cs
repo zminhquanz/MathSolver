@@ -4065,6 +4065,12 @@ public partial class CalculationPage : ContentPage
             CalculationSubTab.Geometry);
     }
 
+    private async void OnCompositeExpressionTabClicked(object? sender, EventArgs e) =>
+        await SwitchSubTabAsync(CalculationSubTab.CompositeExpression);
+
+    private async void OnAlgebraicIdentitiesTabClicked(object? sender, EventArgs e) =>
+        await SwitchSubTabAsync(CalculationSubTab.AlgebraicIdentities);
+
     private void RefreshNumberDisplaysIfSettingChanged()
     {
         bool showFullNumbers =
@@ -4102,6 +4108,7 @@ public partial class CalculationPage : ContentPage
         (FindXSolverHost.Content as FindXView)?.RefreshNumberDisplay();
         (QuadraticSolverHost.Content as QuadraticEquationView)?.RefreshNumberDisplay();
         (GeometrySolverHost.Content as GeometryCalculatorView)?.RefreshNumberDisplay();
+        (AlgebraicIdentitiesSolverHost.Content as AlgebraicIdentitySolverView)?.RefreshNumberDisplay();
     }
 
     private async Task SwitchSubTabAsync(
@@ -4242,6 +4249,8 @@ public partial class CalculationPage : ContentPage
             FindXTabButton,
             QuadraticTabButton,
             GeometryTabButton,
+            CompositeExpressionTabButton,
+            AlgebraicIdentitiesTabButton,
             MatrixTabButton
         ];
 
@@ -4309,6 +4318,8 @@ public partial class CalculationPage : ContentPage
             CalculationSubTab.FindX => FindXTabContent,
             CalculationSubTab.Quadratic => QuadraticTabContent,
             CalculationSubTab.Geometry => GeometryTabContent,
+            CalculationSubTab.CompositeExpression => CompositeExpressionTabContent,
+            CalculationSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabContent,
             _ => BasicTabContent
         };
     }
@@ -4330,6 +4341,8 @@ public partial class CalculationPage : ContentPage
             CalculationSubTab.FindX => FindXTabButton,
             CalculationSubTab.Quadratic => QuadraticTabButton,
             CalculationSubTab.Geometry => GeometryTabButton,
+            CalculationSubTab.CompositeExpression => CompositeExpressionTabButton,
+            CalculationSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabButton,
             _ => BasicTabButton
         };
 #endif
@@ -4367,6 +4380,8 @@ public partial class CalculationPage : ContentPage
             selectedTab ==
             CalculationSubTab.Geometry;
 
+        CompositeExpressionTabContent.IsVisible = selectedTab == CalculationSubTab.CompositeExpression;
+        AlgebraicIdentitiesTabContent.IsVisible = selectedTab == CalculationSubTab.AlgebraicIdentities;
 
         UpdateSubTabButtonStyles();
     }
@@ -4382,6 +4397,8 @@ public partial class CalculationPage : ContentPage
             case CalculationSubTab.FindX: FindXSolverHost.EnsureContent(); break;
             case CalculationSubTab.Quadratic: QuadraticSolverHost.EnsureContent(); break;
             case CalculationSubTab.Geometry: GeometrySolverHost.EnsureContent(); break;
+            case CalculationSubTab.CompositeExpression: CompositeExpressionSolverHost.EnsureContent(); break;
+            case CalculationSubTab.AlgebraicIdentities: AlgebraicIdentitiesSolverHost.EnsureContent(); break;
             case CalculationSubTab.PowerRoot:
                 if (PowerRootSolverView is null)
                 {
@@ -4412,6 +4429,8 @@ public partial class CalculationPage : ContentPage
                 CalculationSubTab.FindX => FindXTabButton,
                 CalculationSubTab.Quadratic => QuadraticTabButton,
                 CalculationSubTab.Geometry => GeometryTabButton,
+                CalculationSubTab.CompositeExpression => CompositeExpressionTabButton,
+                CalculationSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabButton,
                 _ => BasicTabButton
             };
 
@@ -4425,6 +4444,8 @@ public partial class CalculationPage : ContentPage
             FindXTabButton,
             QuadraticTabButton,
             GeometryTabButton,
+            CompositeExpressionTabButton,
+            AlgebraicIdentitiesTabButton,
             MatrixTabButton);
 #endif
         RefreshCalculationNavigationCaption();
@@ -4679,6 +4700,8 @@ public enum CalculationSubTab
     FindX,
     Quadratic,
     Geometry,
+    CompositeExpression,
+    AlgebraicIdentities,
     Matrix
 }
 public enum LongDivisionDisplayMode

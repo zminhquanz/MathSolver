@@ -9,6 +9,7 @@ internal static partial class PuzzleTests
     internal static void CheckEssayCombinedInput()
     {
         CheckUnifiedEssaySubmission();
+        CheckQuizFractionInput();
         var validator = new EssayAnswerValidator(new BasicArithmeticEngine());
         ArithmeticQuizQuestion algorithm = new AverageQuizGenerator(new Random(91))
             .GenerateAlgorithm(ArithmeticQuizMode.Essay,
@@ -70,6 +71,46 @@ internal static partial class PuzzleTests
                 validator.Validate(numeric, numericParts.Solution,
                     numericParts.Equation, numeric.CorrectAnswer.ToString()).IsCorrect,
             "Numeric-only questions should still grade the calculation directly.");
+    }
+
+    private static void CheckQuizFractionInput()
+    {
+        var grader = new EssayAnswerValidator(new BasicArithmeticEngine());
+        var question = Generate(QuizProblemKind.Arithmetic, ArithmeticOperation.Add,
+            ArithmeticQuizMode.Essay, AppLanguage.Vietnamese, 31415) with
+        {
+            FractionProblem = new(new(1, 3), FractionOperation.Add, new(2, 1), new(7, 3), null, [])
+        };
+        var story = question with { WordProblem = new("Bài toán có lời văn", "Tổng số lít là:", "lít", "nước") };
+        Require(QuizFractionInput.GetKeys(question) == QuizFractionKeys.FractionAndMixed &&
+            QuizFractionInput.GetKeys(story) == QuizFractionKeys.FractionAndMixed &&
+            QuizFractionInput.GetKeys(question with { Mode = ArithmeticQuizMode.MultipleChoice }) == QuizFractionKeys.None,
+            "Fraction tools should appear for both essay formats, without affecting multiple choice.");
+        var comparison = new ElementaryQuizGenerator(new Random(41)).Generate(ArithmeticQuizMode.Essay,
+            QuizProblemKind.Fraction, ElementaryQuizType.CompareFractions, AppLanguage.Vietnamese, CurriculumTier.OneStar);
+        Require(QuizFractionInput.GetKeys(comparison) == QuizFractionKeys.Comparison,
+            "A compare-fractions prompt should get comparison keys.");
+
+        Require(QuizFractionInput.TryFormat(null, "2", "4", out var fraction, out _) && fraction == "2/4",
+            "The template must keep an unreduced denominator.");
+        Require(QuizFractionInput.TryFormat("2", "1", "3", out var mixed, out _) && mixed == "2 1/3",
+            "The mixed-number template must submit the keyboard syntax expected by grading.");
+        Require(!QuizFractionInput.TryFormat(null, "2", "", out _, out var missing) && missing == QuizFractionError.Denominator &&
+            !QuizFractionInput.TryFormat(null, "2", "00", out _, out var zero) && zero == QuizFractionError.ZeroDenominator,
+            "Incomplete and zero denominators must be reported before grading.");
+        Require(QuizFractionInput.FindIncompleteFraction("Tổng: 3/0 lít") == QuizFractionError.ZeroDenominator &&
+            QuizFractionInput.FindIncompleteFraction("Đáp số: 3/\n") == QuizFractionError.Denominator &&
+            QuizFractionInput.FindIncompleteFraction("6 / 0.5 = 12\nNgày 01/02/2025") == QuizFractionError.None,
+            "Manual fraction validation must preserve decimal division and dates in essays.");
+        const string source = "Lời giải\nĐáp số: ? lít";
+        int start = source.IndexOf('?');
+        var edited = QuizFractionInput.Insert(source, start, 1, mixed);
+        Require(edited.Text == "Lời giải\nĐáp số: 2 1/3 lít" && edited.Caret == start + mixed.Length,
+            "Insertion must replace only the selected text and retain the unit and multiline solution.");
+        Require(grader.ValidateSubmission(question, mixed).IsCorrect,
+            "A proper mixed-number answer should grade by exact value in an ordinary fraction calculation.");
+        Require(grader.ValidateSubmission(story, $"Tổng số lít là:\n1/3 + 2 = {mixed} lít\nĐáp số: {mixed} lít").IsCorrect,
+            "A mixed answer must retain the expected unit and work in a fraction word problem.");
     }
 
     private static void CheckUnifiedEssaySubmission()

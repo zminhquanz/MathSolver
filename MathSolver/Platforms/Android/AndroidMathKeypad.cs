@@ -9,8 +9,8 @@ internal sealed class AndroidMathKeypad : VerticalStackLayout
     private readonly Editor _input;
     private readonly ScrollView _scrollView;
     private readonly Func<string, string> _formatWhileTyping;
-    private readonly Grid _keys = new() { ColumnSpacing = 6, RowSpacing = 6, IsVisible = false };
-    private readonly Button _open;
+    private readonly Grid _keys = new() { ColumnSpacing = 4, RowSpacing = 4, IsVisible = false, HorizontalOptions = LayoutOptions.Start };
+    private readonly Button _toggle;
     private readonly Button? _decimalKey;
 
     internal AndroidMathKeypad(Editor input, ScrollView scrollView, Func<string, string> formatWhileTyping,
@@ -20,9 +20,8 @@ internal sealed class AndroidMathKeypad : VerticalStackLayout
         _scrollView = scrollView;
         _formatWhileTyping = formatWhileTyping;
         Spacing = 8;
-        _open = MathKeypadButton.Create(null, MathKeypadButton.LocalizationPrefix + "Open", FocusInput);
-        _open.HorizontalOptions = LayoutOptions.Start;
-        Children.Add(_open);
+        _toggle = MathKeypadButton.CreateToggle(() => _keys.IsVisible, FocusInput, Close);
+        Children.Add(_toggle);
         Children.Add(_keys);
 
         string[] layout = numberList
@@ -52,6 +51,13 @@ internal sealed class AndroidMathKeypad : VerticalStackLayout
         input.Focused += (_, _) => Open();
     }
 
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        if (double.IsFinite(width) && width > 0)
+            _keys.WidthRequest = Math.Min(width, 400 * ResponsiveLayoutPolicy.TextScale);
+    }
+
     internal void SetDecimalsEnabled(bool enabled)
     {
         if (_decimalKey is not null) _decimalKey.IsEnabled = enabled;
@@ -66,15 +72,16 @@ internal sealed class AndroidMathKeypad : VerticalStackLayout
     internal void Close()
     {
         if (_input.IsFocused) _input.Unfocus();
+        if (!_keys.IsVisible) return;
         _keys.IsVisible = false;
-        _open.IsVisible = true;
+        MathKeypadButton.UpdateToggle(_toggle, false);
     }
 
     private void Open()
     {
         if (_keys.IsVisible) return;
         _keys.IsVisible = true;
-        _open.IsVisible = false;
+        MathKeypadButton.UpdateToggle(_toggle, true);
         Dispatcher.Dispatch(() =>
         {
             if (_keys.IsVisible && _input.IsFocused && _scrollView.Handler is not null)

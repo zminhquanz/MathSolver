@@ -2,6 +2,23 @@ namespace MathSolver.Controls;
 
 internal static class ExpressionTemplateLayout
 {
+    internal static Grid Fraction(View numerator, View denominator)
+    {
+        var grid = new Grid
+        {
+            RowDefinitions = { new(GridLength.Auto), new(2), new(GridLength.Auto) },
+            RowSpacing = 1,
+            VerticalOptions = LayoutOptions.Center
+        };
+        var bar = new BoxView();
+        bar.SetDynamicResource(VisualElement.BackgroundColorProperty, "WallpaperTextPrimaryColor");
+        numerator.HorizontalOptions = denominator.HorizontalOptions = LayoutOptions.Center;
+        grid.Add(numerator, 0, 0);
+        grid.Add(bar, 0, 1);
+        grid.Add(denominator, 0, 2);
+        return grid;
+    }
+
     internal static Grid Radical(View radicand, View? degree, Color? color = null)
     {
         var grid = new Grid
