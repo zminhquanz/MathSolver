@@ -1,3 +1,4 @@
+using MathSolver.Controls;
 using MathSolver.Services;
 using Microsoft.Maui.Controls.Shapes;
 
@@ -38,8 +39,8 @@ public partial class QuadraticEquationView
 
         _isGraphPreviewOpen = true;
         _lastGraphPointer = null;
-        var page = new ContentPage { Title = GraphTitleLabel.Text };
-        page.SetDynamicResource(BackgroundColorProperty, "WallpaperSurfaceColor");
+        var page = new ContentPage { Title = GraphTitleLabel.Text, BackgroundColor = Colors.Transparent };
+        var transparency = new PreviewTransparencyControl();
 
         var title = new Label
         {
@@ -59,56 +60,33 @@ public partial class QuadraticEquationView
         equation.SetDynamicResource(Label.TextColorProperty, "WallpaperTextSecondaryColor");
         var caption = new VerticalStackLayout { Spacing = 4, Children = { title, equation } };
 
-        var close = CreateGraphPreviewButton(T("Equation.Graph.ClosePreview"));
-        close.SetDynamicResource(Button.BackgroundColorProperty, "WallpaperPrimarySoftColor");
+        var close = CreateGraphPreviewButton("×", "Equation.Graph.ClosePreview");
+        close.FontSize = 24;
+        close.FontAutoScalingEnabled = false;
+        close.MinimumWidthRequest = 48;
+        close.VerticalOptions = LayoutOptions.Center;
         var zoomOut = CreateGraphPreviewButton("−", "Equation.Graph.ZoomOut");
         var zoomIn = CreateGraphPreviewButton("+", "Equation.Graph.ZoomIn");
         zoomOut.FontSize = zoomIn.FontSize = 22;
         var reset = CreateGraphPreviewButton($"{CurrentGraphZoomPercent}%", "Equation.Graph.ResetZoom");
         _graphPreviewResetButton = reset;
-        reset.MinimumWidthRequest = 74;
         reset.SetDynamicResource(Button.BackgroundColorProperty, "WallpaperPrimarySoftColor");
         reset.SetDynamicResource(Button.TextColorProperty, "PrimaryColor");
         zoomOut.Clicked += OnGraphZoomOutClicked;
         zoomIn.Clicked += OnGraphZoomInClicked;
         reset.Clicked += OnGraphResetZoomClicked;
 
-        var zoomControls = new Grid
-        {
-            ColumnDefinitions = { new(new GridLength(48)), new(GridLength.Auto), new(new GridLength(48)) },
-            ColumnSpacing = 8,
-            HorizontalOptions = LayoutOptions.End
-        };
-        zoomControls.Add(zoomOut, 0, 0);
-        zoomControls.Add(reset, 1, 0);
-        zoomControls.Add(zoomIn, 2, 0);
-        var commands = new VerticalStackLayout
-        {
-            Spacing = 8, HorizontalOptions = LayoutOptions.End,
-            Children = { zoomControls, close }
-        };
         var header = new Grid
         {
-            ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) },
-            RowDefinitions = { new(GridLength.Auto) }, ColumnSpacing = 12, RowSpacing = 8
+            ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 12
         };
-        header.Add(caption, 0, 0);
-        header.Add(commands, 1, 0);
-        bool? headerStacked = null;
-        header.SizeChanged += (_, _) =>
+        header.Add(caption);
+        header.Add(close, 1);
+        var toolbar = new PreviewToolbar(zoomOut, reset, zoomIn, transparency);
+        var previewHeader = PreviewToolbar.Surface(new VerticalStackLayout
         {
-            if (header.Width <= 0d) return;
-            bool stacked = ResponsiveLayoutPolicy.UseStackedLayout(header.Width, 640d);
-            if (headerStacked == stacked) return;
-            headerStacked = stacked;
-            header.RowDefinitions.Clear();
-            header.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            if (stacked) header.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            Grid.SetColumnSpan(caption, stacked ? 2 : 1);
-            Grid.SetRow(commands, stacked ? 1 : 0);
-            Grid.SetColumn(commands, stacked ? 0 : 1);
-            Grid.SetColumnSpan(commands, stacked ? 2 : 1);
-        };
+            Spacing = 8, Children = { header, toolbar }
+        }, new Thickness(12, 8));
 
         var plotBorder = new Border
         {
@@ -116,11 +94,12 @@ public partial class QuadraticEquationView
             StrokeThickness = 1,
             StrokeShape = new RoundRectangle { CornerRadius = 12 }
         };
-        plotBorder.SetDynamicResource(BackgroundColorProperty, "WallpaperSurfaceAltColor");
+        plotBorder.BackgroundColor = Colors.Transparent;
         plotBorder.SetDynamicResource(Border.StrokeProperty, "WallpaperBorderBrush");
         var help = new Label
         {
-            Text = GraphHelpLabel.Text, FontSize = 14, LineBreakMode = LineBreakMode.WordWrap
+            Text = T(DeviceInfo.Idiom == DeviceIdiom.Desktop ? "Preview.GraphHelpDesktop" : "Preview.GraphHelpTouch"),
+            FontSize = 13, LineBreakMode = LineBreakMode.WordWrap
         };
         help.SetDynamicResource(Label.TextColorProperty, "WallpaperTextSecondaryColor");
         var content = new Grid
@@ -128,10 +107,11 @@ public partial class QuadraticEquationView
             Padding = new Thickness(12), RowSpacing = 10,
             RowDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }
         };
-        content.Add(header, 0, 0);
+        content.Add(previewHeader, 0, 0);
         content.Add(plotBorder, 0, 1);
-        content.Add(new ScrollView { Content = help, MaximumHeightRequest = 80 }, 0, 2);
-        page.Content = content;
+        var helpScroll = new ScrollView { Content = help, MaximumHeightRequest = 80 };
+        content.Add(PreviewToolbar.Surface(helpScroll, new Thickness(12, 8)), 0, 2);
+        page.Content = new Grid { Children = { transparency.Backdrop, content } };
 
         // Move the existing view so both sizes use the same equation, viewport,
         // pan gestures and Windows wheel handler, without competing drawables.
@@ -175,7 +155,11 @@ public partial class QuadraticEquationView
             finally { closing = false; }
         };
         // Covers the close button and Android's system Back action.
-        page.Disappearing += (_, _) => RestoreGraph();
+        page.Disappearing += (_, _) =>
+        {
+            RestoreGraph();
+            transparency.Save();
+        };
         try
         {
             await Navigation.PushModalAsync(page);
@@ -201,11 +185,12 @@ public partial class QuadraticEquationView
             CornerRadius = 10, FontSize = 15, FontAttributes = FontAttributes.Bold,
             LineBreakMode = LineBreakMode.WordWrap
         };
-        button.SetDynamicResource(Button.BackgroundColorProperty, "WallpaperSurfaceAltColor");
+        button.SetDynamicResource(Button.BackgroundColorProperty, "SurfaceAltColor");
         DisplayDensityManager.BindControl(button);
-        button.SetDynamicResource(Button.TextColorProperty, "WallpaperTextPrimaryColor");
-        SemanticProperties.SetDescription(button, descriptionKey is null
-            ? text : T(descriptionKey));
+        button.SetDynamicResource(Button.TextColorProperty, "TextPrimaryColor");
+        string description = descriptionKey is null ? text : T(descriptionKey);
+        SemanticProperties.SetDescription(button, description);
+        ToolTipProperties.SetText(button, description);
         return button;
     }
 }

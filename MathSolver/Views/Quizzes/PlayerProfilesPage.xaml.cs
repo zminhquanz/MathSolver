@@ -166,7 +166,7 @@ public partial class PlayerProfilesPage : ContentPage
     {
         if (_busy) return;
         _busy = true;
-        Loading.IsVisible = Loading.IsRunning = true;
+        SetLoading(true);
         NameCard.IsEnabled = Dashboard.IsEnabled = false;
         StorageError.IsVisible = RetryButton.IsVisible = false;
         try
@@ -181,12 +181,19 @@ public partial class PlayerProfilesPage : ContentPage
         finally
         {
             _busy = false;
-            Loading.IsVisible = Loading.IsRunning = false;
+            SetLoading(false);
             NameCard.IsEnabled = Dashboard.IsEnabled = true;
         }
 
         if (_finishStartup && Window is { } window && ReferenceEquals(window.Page, this))
             window.Page = new AppShell();
+    }
+
+    private void SetLoading(bool loading)
+    {
+        ProfileScroll.IsVisible = !loading;
+        LoadingStatus.IsVisible = loading;
+        LoadingIndicator.IsRunning = loading;
     }
 
     private void ShowNameError(string key)

@@ -28,37 +28,13 @@
             <VerticalStackLayout Style="{StaticResource SolverScrollableContentStyle}">
                 <Border Style="{StaticResource SolverCardStyle}">
                     <VerticalStackLayout Spacing="12">
-                        <VerticalStackLayout x:Name="InputGuide" Spacing="8">
+                        <VerticalStackLayout Spacing="4">
                             <Label
                                 Text="{localization:Translate CompositeExpression.Input}"
                                 Style="{StaticResource SolverSectionTitleStyle}"
                                 SemanticProperties.HeadingLevel="Level2" />
                             <Label
                                 Text="{localization:Translate CompositeExpression.Guide.Input}"
-                                Style="{StaticResource SolverSupportingTextStyle}" />
-                            <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
-                                <Grid.Resources>
-                                    <Style x:Key="InputSyntaxStyle" TargetType="Label" BasedOn="{StaticResource SolverSupportingTextStyle}">
-                                        <Setter Property="TextColor" Value="{DynamicResource ContentAccentTextColor}" />
-                                        <Setter Property="FontAttributes" Value="Bold" />
-                                    </Style>
-                                </Grid.Resources>
-                                <Label Text="1/2" Style="{StaticResource InputSyntaxStyle}" />
-                                <Label Grid.Column="1" Text="4 1/2" Style="{StaticResource InputSyntaxStyle}" />
-                                <Label
-                                    Grid.Column="2"
-                                    Text="{localization:Translate CompositeExpression.Guide.Fractions}"
-                                    Style="{StaticResource SolverSupportingTextStyle}" />
-                                <Label Grid.Row="1" Text="2^3" Style="{StaticResource InputSyntaxStyle}" />
-                                <Label Grid.Row="1" Grid.Column="1" Text="√[3](8)" Style="{StaticResource InputSyntaxStyle}" />
-                                <Label
-                                    Grid.Row="1"
-                                    Grid.Column="2"
-                                    Text="{localization:Translate CompositeExpression.Guide.PowersAndRoots}"
-                                    Style="{StaticResource SolverSupportingTextStyle}" />
-                            </Grid>
-                            <Label
-                                Text="{localization:Translate CompositeExpression.Guide.Order}"
                                 Style="{StaticResource SolverSupportingTextStyle}" />
                         </VerticalStackLayout>
 
@@ -79,6 +55,89 @@
                             UseCompositeSyntax="True"
                             WrapContent="True"
                             MathFontSize="20" />
+
+                        <VerticalStackLayout x:Name="InputGuide" Spacing="8">
+                            <Label
+                                Text="{localization:Translate CompositeExpression.Guide.Examples}"
+                                Style="{StaticResource SolverSectionTitleStyle}"
+                                SemanticProperties.HeadingLevel="Level3" />
+                            <Border
+                                BackgroundColor="{DynamicResource WallpaperSurfaceColor}"
+                                Stroke="{DynamicResource WallpaperBorderBrush}"
+                                StrokeShape="RoundRectangle 10">
+                                <Grid ColumnDefinitions="1.25*,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                    <Grid.Resources>
+                                        <Style x:Key="GuideLabel" TargetType="Label" BasedOn="{StaticResource SolverSupportingTextStyle}">
+                                            <Setter Property="VerticalOptions" Value="Center" />
+                                            <Setter Property="Padding" Value="8,6" />
+                                        </Style>
+                                        <Style x:Key="GuideHeading" TargetType="Label" BasedOn="{StaticResource GuideLabel}">
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </Style>
+                                        <Style x:Key="GuideSyntax" TargetType="Label" BasedOn="{StaticResource GuideLabel}">
+                                            <Setter Property="TextColor" Value="{DynamicResource WallpaperTextPrimaryColor}" />
+                                            <Setter Property="HorizontalTextAlignment" Value="Center" />
+                                        </Style>
+                                        <Style x:Key="GuideRule" TargetType="BoxView">
+                                            <Setter Property="Color" Value="{DynamicResource WallpaperBorderColor}" />
+                                            <Setter Property="InputTransparent" Value="True" />
+                                            <Setter Property="AutomationProperties.IsInAccessibleTree" Value="False" />
+                                        </Style>
+                                        <Style TargetType="controls:FractionExpressionView">
+                                            <Setter Property="VerticalOptions" Value="Center" />
+                                            <Setter Property="ParseArithmeticExpressions" Value="True" />
+                                            <Setter Property="UseCompositeSyntax" Value="True" />
+                                            <Setter Property="HorizontalTextAlignment" Value="Center" />
+                                            <Setter Property="Margin" Value="6,4" />
+                                            <Setter Property="WrapContent" Value="True" />
+                                        </Style>
+                                    </Grid.Resources>
+                                    <BoxView Grid.ColumnSpan="3" Style="{StaticResource GuideRule}" Color="{DynamicResource WallpaperSurfaceAltColor}" />
+                                    <Label Style="{StaticResource GuideHeading}" Text="{localization:Translate CompositeExpression.Guide.Type}" />
+                                    <Label Grid.Column="1" Style="{StaticResource GuideHeading}" HorizontalTextAlignment="Center" Text="{localization:Translate CompositeExpression.Guide.Typed}" />
+                                    <Label Grid.Column="2" Style="{StaticResource GuideHeading}" HorizontalTextAlignment="Center" Text="{localization:Translate CompositeExpression.Guide.Display}" />
+
+                                    <Label Grid.Row="1" Style="{StaticResource GuideLabel}" Text="{localization:Translate Fraction.Mode.Fraction}" />
+                                    <Label Grid.Row="1" Grid.Column="1" Style="{StaticResource GuideSyntax}" Text="1/2" />
+                                    <controls:FractionExpressionView Grid.Row="1" Grid.Column="2" Expression="1/2" />
+
+                                    <Label Grid.Row="2" Style="{StaticResource GuideLabel}" Text="{localization:Translate Fraction.Mode.Mixed}" />
+                                    <Label Grid.Row="2" Grid.Column="1" Style="{StaticResource GuideSyntax}" Text="4 1/2" />
+                                    <controls:FractionExpressionView Grid.Row="2" Grid.Column="2" Expression="4 1/2" />
+
+                                    <Label Grid.Row="3" Style="{StaticResource GuideLabel}" Text="{localization:Translate CompositeExpression.Guide.Power}" />
+                                    <Label Grid.Row="3" Grid.Column="1" Style="{StaticResource GuideSyntax}" Text="2^3" />
+                                    <controls:FractionExpressionView Grid.Row="3" Grid.Column="2" Expression="2³" />
+
+                                    <Label Grid.Row="4" Style="{StaticResource GuideLabel}" Text="{localization:Translate CompositeExpression.Guide.SquareRoot}" />
+                                    <Label Grid.Row="4" Grid.Column="1" Style="{StaticResource GuideSyntax}" Text="sqrt(2)" />
+                                    <controls:FractionExpressionView Grid.Row="4" Grid.Column="2" Expression="√(2)" />
+
+                                    <Label Grid.Row="5" Style="{StaticResource GuideLabel}" Text="{localization:Translate CompositeExpression.Guide.CubeRoot}" />
+                                    <Label Grid.Row="5" Grid.Column="1" Style="{StaticResource GuideSyntax}" Text="cbrt(3)" />
+                                    <controls:FractionExpressionView Grid.Row="5" Grid.Column="2" Expression="∛(3)" />
+
+                                    <Label Grid.Row="6" Style="{StaticResource GuideLabel}" Text="{localization:Translate CompositeExpression.Guide.NthRoot}" />
+                                    <Label Grid.Row="6" Grid.Column="1" Style="{StaticResource GuideSyntax}" Text="√[4](16)" />
+                                    <controls:FractionExpressionView Grid.Row="6" Grid.Column="2" Expression="√[4](16)" />
+
+                                    <BoxView Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource GuideRule}" HeightRequest="1" VerticalOptions="Start" />
+                                    <BoxView Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource GuideRule}" HeightRequest="1" VerticalOptions="Start" />
+                                    <BoxView Grid.Row="3" Grid.ColumnSpan="3" Style="{StaticResource GuideRule}" HeightRequest="1" VerticalOptions="Start" />
+                                    <BoxView Grid.Row="4" Grid.ColumnSpan="3" Style="{StaticResource GuideRule}" HeightRequest="1" VerticalOptions="Start" />
+                                    <BoxView Grid.Row="5" Grid.ColumnSpan="3" Style="{StaticResource GuideRule}" HeightRequest="1" VerticalOptions="Start" />
+                                    <BoxView Grid.Row="6" Grid.ColumnSpan="3" Style="{StaticResource GuideRule}" HeightRequest="1" VerticalOptions="Start" />
+                                    <BoxView Grid.Column="1" Grid.RowSpan="7" Style="{StaticResource GuideRule}" WidthRequest="1" HorizontalOptions="Start" />
+                                    <BoxView Grid.Column="2" Grid.RowSpan="7" Style="{StaticResource GuideRule}" WidthRequest="1" HorizontalOptions="Start" />
+                                </Grid>
+                            </Border>
+                            <Label
+                                Text="{localization:Translate CompositeExpression.Guide.MixedSpace}"
+                                Style="{StaticResource SolverSupportingTextStyle}" />
+                            <Label
+                                Text="{localization:Translate CompositeExpression.Guide.Order}"
+                                Style="{StaticResource SolverSupportingTextStyle}" />
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 

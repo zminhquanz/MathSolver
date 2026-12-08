@@ -19,7 +19,8 @@ internal static partial class PuzzleTests
             ("16^(1/4) + ∛(−8) + √[3](27/64)", new(3, 4)),
             ("(−8)^(-1/3)", new(-1, 2)), ("25^(0.5)", new(5, 1)),
             ("((2)⁄(3))^2", new(4, 9)), ("2/3^2", new(2, 9)), ("2^1/2", new(1, 1)),
-            ("(4 1⁄2) ÷ ((3)⁄(4))", new(6, 1))
+            ("(4 1⁄2) ÷ ((3)⁄(4))", new(6, 1)),
+            ("1/2 + 2*sqrt(CBRT (64)) + cbrt(-8)", new(5, 2))
         };
         foreach (var (text, value) in exact)
         {
@@ -44,6 +45,16 @@ internal static partial class PuzzleTests
             "Approximation must appear on the first inexact operation and propagate to its dependent steps.");
         Require(engine.EvaluateComposite("√(2)").WorkedSteps.Single().MathLines[0].Contains('≈'),
             "An irrational square root must be shown as an approximate worked step.");
+        foreach (var (typed, radical) in new[] { ("sqrt(2)", "√(2)"), ("cbrt(3)", "∛(3)") })
+        {
+            var actual = engine.EvaluateComposite(typed);
+            var expected = engine.EvaluateComposite(radical);
+            Require(actual.Expression == expected.Expression && actual.Result == expected.Result && actual.IsApproximate &&
+                actual.WorkedSteps.Single().MathLines.Single() == expected.WorkedSteps.Single().MathLines.Single() &&
+                TextbookFractionParser.TryParse(actual.Expression, out var math, generalPowers: true) &&
+                math is TextbookFractionParser.Radical,
+                $"Render and evaluate {typed} the same as {radical}.");
+        }
         Require(TextbookFractionParser.TryParse("2/3^2", out var printed, generalPowers: true) &&
             printed is TextbookFractionParser.Binary { Operator: "/", Right: TextbookFractionParser.Binary { Operator: "^" } } &&
             TextbookFractionParser.TryParse("2^1/2", out printed, generalPowers: true) &&
@@ -55,6 +66,9 @@ internal static partial class PuzzleTests
             ("0^0", RationalExpressionError.UndefinedPower),
             ("0^(-2)", RationalExpressionError.DivisionByZero),
             ("(-2)^(1/2)", RationalExpressionError.NonRealRoot),
+            ("sqrt(-2)", RationalExpressionError.NonRealRoot),
+            ("sqrt[3](8)", RationalExpressionError.InvalidExpression),
+            ("2cbrt(3)", RationalExpressionError.InvalidExpression),
             ("√[0](9)", RationalExpressionError.InvalidRootDegree),
             ("2^100000000000", RationalExpressionError.TooLarge),
             ("(-2)^1000000000", RationalExpressionError.TooLarge),

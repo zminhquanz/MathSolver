@@ -49,6 +49,7 @@ public sealed class RationalExpressionEngine
         if (string.IsNullOrWhiteSpace(text)) return null;
         error = RationalExpressionError.TooLong;
         if (text.Length > MaximumLength) return null;
+        if (composite) text = NormalizeRootAliases(text);
         var steps = new List<string>();
         List<WorkedOperation>? workedSteps = includeWorkedSteps ? [] : null;
         var parser = new Parser(text, preferDecimalNotation: preferDecimalNotation, steps: steps,
@@ -75,6 +76,12 @@ public sealed class RationalExpressionEngine
                 .ToArray())
         };
     }
+
+    internal static string NormalizeRootAliases(string text) =>
+        text.AsSpan().IndexOfAny("sScC") < 0 ? text :
+            Regex.Replace(text, @"(?:sqrt|cbrt)\s*(?=\()",
+                match => char.ToLowerInvariant(match.Value[0]) == 's' ? "√" : "∛",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     internal static string FormatForDisplay(string text)
     {

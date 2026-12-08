@@ -206,8 +206,8 @@ public static class QuizDiagramBuilder
         else if (question.FractionProblem is FractionQuizContract fraction)
         {
             QuizDiagramRow Row(ReducedFraction value) => new(value.ToString(), [],
-                FractionNumerator: value.Numerator >= 0 && value.Numerator <= 128 ? (int)value.Numerator : null,
-                FractionDenominator: value.Denominator <= 32 ? (int)value.Denominator : null);
+                FractionNumerator: value.Numerator >= 0 && value.Numerator <= int.MaxValue ? (int)value.Numerator : null,
+                FractionDenominator: value.Denominator <= int.MaxValue ? (int)value.Denominator : null);
             diagram = new("fractions", fraction.ExpressionText + " = ?", (MathSolver.Models.QuizDiagramRow[])[Row(fraction.LeftOperand), Row(fraction.RightOperand)]);
             if (revealSolution) solution = fraction.ExpressionText + " = " + fraction.CorrectAnswer;
         }

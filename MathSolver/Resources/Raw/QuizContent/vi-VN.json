@@ -278,12 +278,12 @@
     },
     {
       "Id": "Preview.HelpDesktop",
-      "Text": "Kéo hình để xem • Ctrl + cuộn chuột để zoom • Bấm % để vừa khung • Esc để đóng",
+      "Text": "Kéo để di chuyển. Ctrl + cuộn chuột để thu phóng. Bấm mức thu phóng để vừa khung. Esc để đóng.",
       "Variables": []
     },
     {
       "Id": "Preview.HelpTouch",
-      "Text": "Chụm hai ngón để phóng to, kéo để xem. Bấm % để hình vừa khung.",
+      "Text": "Chụm hoặc tách hai ngón để thu phóng. Kéo để di chuyển. Chạm mức thu phóng để vừa khung.",
       "Variables": []
     },
     {

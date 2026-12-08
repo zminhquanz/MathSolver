@@ -124,8 +124,14 @@ internal sealed class QuizPdfPage : ContentPage
         _back.Clicked += OnBackClicked;
         _answers.Toggled += (_, _) => UpdateActions();
         _title.TextChanged += (_, _) => { if (_worksheet is { } w) _worksheet = w with { Title = CleanTitle() }; };
-        var top = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(16, 16, 16, 24), MaximumWidthRequest = 1320, HorizontalOptions = LayoutOptions.Center };
-        top.SetBinding(WidthRequestProperty, new Binding(nameof(Width), source: _preview));
+        var top = new VerticalStackLayout
+        {
+            Spacing = 14, Padding = new Thickness(16, 16, 16, 24), MaximumWidthRequest = 1320,
+            HorizontalOptions = LayoutOptions.Center,
+            Margin = new Thickness(0, 0, VerticalScrollbarGutter.HeaderTrailingMargin, 0)
+        };
+        var headerWidth = new ReadingColumnWidthConverter(1320, VerticalScrollbarGutter.Width);
+        top.SetBinding(WidthRequestProperty, new Binding(nameof(Width), source: _preview, converter: headerWidth));
         top.Add(Label(T("Description")));
         var settings = new VerticalStackLayout { Spacing = 12 };
         settings.Add(Label(T("SettingsSection"), true)); settings.Add(Label(T("EssayOnly"), true));
@@ -159,6 +165,7 @@ internal sealed class QuizPdfPage : ContentPage
         var actionButtons = new[] { Action(_save, "SaveQuestions", true), Action(_share, "ShareQuestions"), Action(_saveAnswers, "SaveAnswers"), Action(_shareAnswers, "ShareAnswers"), Action(_open, "OpenQuestions") };
         foreach (var button in actionButtons) _exportActions.Children.Add(button);
         _exportActions.SizeChanged += (_, _) => UpdateExportLayout();
+        VerticalScrollbarGutter.Attach(_preview);
         _preview.ItemsSource = _rows; _preview.SelectionMode = SelectionMode.None; _preview.ItemSizingStrategy = ItemSizingStrategy.MeasureAllItems;
         _preview.BackgroundColor = Colors.Transparent;
         // WinUI lays out EmptyView over the whole CollectionView, including its
@@ -275,7 +282,8 @@ internal sealed class QuizPdfPage : ContentPage
     private string CleanTitle() => string.IsNullOrWhiteSpace(_title.Text) ? T("DefaultTitle") : _title.Text.Trim();
     private void ConstrainPreviewWidth(View view, double inset = 0)
     {
-        var converter = new ReadingColumnWidthConverter(1320, 32 + inset, capBeforeInset: true);
+        var converter = new ReadingColumnWidthConverter(1320 + VerticalScrollbarGutter.Width,
+            32 + inset + VerticalScrollbarGutter.Width, capBeforeInset: true);
         view.SetBinding(WidthRequestProperty, new Binding(nameof(Width), source: _preview, converter: converter));
         view.SetBinding(MaximumWidthRequestProperty, new Binding(nameof(Width), source: _preview, converter: converter));
     }

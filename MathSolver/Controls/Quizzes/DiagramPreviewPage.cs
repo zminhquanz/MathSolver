@@ -9,12 +9,14 @@ internal sealed class DiagramPreviewPage : ContentPage
 {
     private readonly IDrawable _source;
     private readonly double _sourceWidth, _sourceHeight;
-    private readonly Grid _root, _body, _canvas;
-    private readonly Border _panel;
+    private readonly Grid _root, _canvas;
+    private readonly ContentView _panel;
+    private readonly Border _footer;
     private readonly GraphicsView _image;
     private readonly ScrollView _viewport, _details;
     private readonly Button _close, _minus, _plus, _percentage, _info;
     private readonly Label _help;
+    private readonly PreviewTransparencyControl _transparency;
     private double _zoom = 1;
     private DiagramPreviewViewport _geometry;
     private bool _visible, _closing, _resizing;
@@ -39,7 +41,8 @@ internal sealed class DiagramPreviewPage : ContentPage
         Title = Text("Preview.Title");
         SafeAreaEdges = Microsoft.Maui.SafeAreaEdges.All;
         Shell.SetNavBarIsVisible(this, false);
-        SetDynamicResource(BackgroundColorProperty, "PageBackgroundColor");
+        BackgroundColor = Colors.Transparent;
+        _transparency = new PreviewTransparencyControl();
         var title = new Label { Text = Title, FontSize = 20, FontAttributes = FontAttributes.Bold,
             VerticalOptions = LayoutOptions.Center, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation };
         title.SetDynamicResource(Label.TextColorProperty, "TextPrimaryColor");
@@ -49,10 +52,6 @@ internal sealed class DiagramPreviewPage : ContentPage
         _close.FontAutoScalingEnabled = false;
         _close.WidthRequest = 48;
         _close.Clicked += async (_, _) => await CloseAsync();
-        var header = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 8 };
-        header.Add(title);
-        header.Add(_close, 1);
-
         _minus = CreateButton("−", Text("Preview.ZoomOut"));
         _plus = CreateButton("+", Text("Preview.ZoomIn"));
         _minus.FontSize = _plus.FontSize = 22;
@@ -63,31 +62,30 @@ internal sealed class DiagramPreviewPage : ContentPage
         _minus.Clicked += (_, _) => SetZoom(_zoom / 1.25);
         _plus.Clicked += (_, _) => SetZoom(_zoom * 1.25);
         _percentage.Clicked += (_, _) => SetZoom(1);
-        var zoom = new Grid { ColumnDefinitions = { new(new GridLength(48)), new(GridLength.Star), new(new GridLength(48)) },
-            ColumnSpacing = 6, MaximumWidthRequest = 240 };
-        zoom.Add(_minus);
-        zoom.Add(_percentage, 1);
-        zoom.Add(_plus, 2);
         _info = CreateButton(Text("Preview.Details"), Text("Preview.Details"));
+        _info.LineBreakMode = LineBreakMode.WordWrap;
         _info.IsVisible = details is not null;
-        _info.Clicked += (_, _) =>
+        _info.Clicked += (_, _) => ShowDetails(!_details.IsVisible);
+        var header = new Grid
         {
-            _details.IsVisible = !_details.IsVisible;
-            _info.Text = Text(_details.IsVisible ? "Preview.HideDetails" : "Preview.Details");
-            SemanticProperties.SetDescription(_info, _info.Text);
+            ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto) },
+            ColumnSpacing = 8
         };
-        var tools = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 8 };
-        zoom.HorizontalOptions = LayoutOptions.Start;
-        tools.Add(zoom);
-        tools.Add(_info, 1);
-        // At enlarged text sizes the controls remain reachable through horizontal
-        // scrolling, rather than forcing the diagram out of a phone viewport.
-        var toolbar = new ScrollView { Orientation = ScrollOrientation.Horizontal, Content = tools,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Default };
-        toolbar.SizeChanged += (_, _) => tools.MinimumWidthRequest = Math.Max(0, toolbar.Width);
+        header.Add(title);
+        header.Add(_info, 1);
+        header.Add(_close, 2);
+        var toolbar = new PreviewToolbar(_minus, _percentage, _plus, _transparency);
+        var previewHeader = PreviewToolbar.Surface(new VerticalStackLayout
+        {
+            Spacing = 8, Children = { header, toolbar }
+        }, new Thickness(12, 8));
         _help = new Label { Text = Text(DeviceInfo.Idiom == DeviceIdiom.Desktop ? "Preview.HelpDesktop" : "Preview.HelpTouch"),
             FontSize = 13, LineBreakMode = LineBreakMode.WordWrap };
         _help.SetDynamicResource(Label.TextColorProperty, "TextSecondaryColor");
+        _footer = PreviewToolbar.Surface(new VerticalStackLayout
+        {
+            Spacing = 8, Children = { _help, _details }
+        }, new Thickness(12, 8));
 
         _image = new GraphicsView();
         SemanticProperties.SetDescription(_image, description);
@@ -101,7 +99,6 @@ internal sealed class DiagramPreviewPage : ContentPage
         _viewport.SizeChanged += (_, _) => UpdateCanvas();
         var plot = new Border { Content = _viewport, StrokeThickness = 1, Padding = 0,
             StrokeShape = new RoundRectangle { CornerRadius = 12 } };
-        plot.SetDynamicResource(BackgroundColorProperty, "SurfaceAltColor");
         plot.SetDynamicResource(Border.StrokeProperty, "BorderBrush");
         var pinch = new PinchGestureRecognizer();
         pinch.PinchUpdated += (_, args) =>
@@ -115,19 +112,15 @@ internal sealed class DiagramPreviewPage : ContentPage
             }
         };
         _image.GestureRecognizers.Add(pinch);
-        _body = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star),
-            new(GridLength.Auto), new(GridLength.Auto) }, RowSpacing = 8 };
-        _body.Add(header);
-        _body.Add(toolbar, 0, 1);
-        _body.Add(plot, 0, 2);
-        _body.Add(_help, 0, 3);
-        _body.Add(_details, 0, 4);
-        _panel = new Border { Content = _body, StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+        var body = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) },
+            RowSpacing = 8 };
+        body.Add(previewHeader);
+        body.Add(plot, 0, 1);
+        body.Add(_footer, 0, 2);
+        _panel = new ContentView { Content = body,
             HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-        _panel.SetDynamicResource(BackgroundColorProperty, "SurfaceColor");
-        _panel.SetDynamicResource(Border.StrokeProperty, "BorderBrush");
         _root = new Grid { SafeAreaEdges = Microsoft.Maui.SafeAreaEdges.None };
+        _root.Add(_transparency.Backdrop);
         _root.Add(_panel);
         _root.SizeChanged += (_, _) => Resize();
         Content = _root;
@@ -164,15 +157,20 @@ internal sealed class DiagramPreviewPage : ContentPage
             _panel.Padding = layout.Padding;
             _help.IsVisible = !layout.Short;
             _details.MaximumHeightRequest = Math.Max(48, Math.Min(160, _root.Height * .22));
-            if (_root.Height < 320)
-            {
-                _details.IsVisible = false;
-                _info.Text = Text("Preview.Details");
-                SemanticProperties.SetDescription(_info, _info.Text);
-            }
             _info.IsVisible = _details.Content is not null && _root.Height >= 320;
+            ShowDetails(_info.IsVisible && _details.IsVisible);
         }
         finally { _resizing = false; }
+    }
+
+    private void ShowDetails(bool visible)
+    {
+        _details.IsVisible = visible;
+        _footer.IsVisible = _help.IsVisible || visible;
+        string caption = Text(visible ? "Preview.HideDetails" : "Preview.Details");
+        _info.Text = caption;
+        SemanticProperties.SetDescription(_info, caption);
+        ToolTipProperties.SetText(_info, caption);
     }
 
     private void SetZoom(double zoom, double? x = null, double? y = null)
@@ -237,7 +235,12 @@ internal sealed class DiagramPreviewPage : ContentPage
 #endif
     }
 
-    protected override void OnDisappearing() { EndLifetime(); base.OnDisappearing(); }
+    protected override void OnDisappearing()
+    {
+        _transparency.Save();
+        EndLifetime();
+        base.OnDisappearing();
+    }
     private void EndLifetime()
     {
         _visible = false;

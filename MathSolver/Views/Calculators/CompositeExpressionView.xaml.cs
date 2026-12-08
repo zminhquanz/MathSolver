@@ -88,10 +88,13 @@ public partial class CompositeExpressionView : LocalizedSolverView
     private void UpdatePreview()
     {
         string input = ExpressionEditor.Expression;
-        string preview = input.Length <= RationalExpressionEngine.MaximumLength &&
-            input.IndexOfAny(['/', '⁄', '√', '∛', '^', '²', '³']) >= 0 && !input.Contains('□')
-            ? RationalExpressionEngine.FormatForDisplay(input)
-            : string.Empty;
+        string preview = string.Empty;
+        if (input.Length <= RationalExpressionEngine.MaximumLength && !input.Contains('□'))
+        {
+            input = RationalExpressionEngine.NormalizeRootAliases(input);
+            if (input.IndexOfAny(['/', '⁄', '√', '∛', '^', '²', '³']) >= 0)
+                preview = RationalExpressionEngine.FormatForDisplay(input);
+        }
 
         bool show = preview.Length > 0 && TextbookFractionParser.TryParse(preview, out _, generalPowers: true);
         ExpressionPreview.IsVisible = show;

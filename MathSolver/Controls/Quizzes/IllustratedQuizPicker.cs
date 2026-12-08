@@ -327,18 +327,11 @@ public sealed class IllustratedQuizPicker : ContentView
 internal sealed class QuizChoicePage : ContentPage
 {
 #if WINDOWS
-    // WinUI's scrollbar overlays the ItemsPresenter. Reserve space inside that
-    // presenter, not outside the CollectionView (which would move the bar too).
-    private const double ScrollbarGutter = 24;
     // CV2 caches the first template's pre-binding height in its WrapperView.
     // Choice cards update HeightRequest after the dialog has measured, so each
     // realized Windows card must be remeasured rather than reuse that cache.
     private const ItemSizingStrategy GridSizingStrategy = ItemSizingStrategy.MeasureAllItems;
-#elif ANDROID
-    private const double ScrollbarGutter = 12;
-    private const ItemSizingStrategy GridSizingStrategy = ItemSizingStrategy.MeasureFirstItem;
 #else
-    private const double ScrollbarGutter = 0;
     private const ItemSizingStrategy GridSizingStrategy = ItemSizingStrategy.MeasureFirstItem;
 #endif
     private readonly IReadOnlyList<QuizChoiceOption> _choices;
@@ -445,12 +438,10 @@ internal sealed class QuizChoicePage : ContentPage
             ItemTemplate = new DataTemplate(CreateChoiceCard),
             EmptyView = new Label { Text = IllustratedQuizPicker.Text(themeChoices ? "Choice.EmptyThemes" : "Choice.Empty"), FontSize = 16,
                 HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(12) } };
+        VerticalScrollbarGutter.Attach(_list);
 #if WINDOWS
-        _list.HandlerChanged += (_, _) => ApplyWindowsLayout();
-        _list.Loaded += (_, _) => ApplyWindowsLayout();
-#elif ANDROID
-        _list.HandlerChanged += (_, _) => ApplyAndroidScrollbarGutter();
-        _list.Loaded += (_, _) => ApplyAndroidScrollbarGutter();
+        _list.HandlerChanged += (_, _) => ApplyWindowsGridLayout();
+        _list.Loaded += (_, _) => ApplyWindowsGridLayout();
 #endif
         var body = new Grid { RowDefinitions = new() { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) }, RowSpacing = 12 };
         body.Add(_header);
@@ -520,7 +511,7 @@ internal sealed class QuizChoicePage : ContentPage
             // Searching changes the items, not the position/size of the field being
             // typed into. Fit the original catalogue, including an empty result set.
             var layout = QuizChoiceLayout.Calculate(_root.Width, viewportHeight, _choices.Count,
-                ResponsiveLayoutPolicy.TextScale, ScrollbarGutter,
+                ResponsiveLayoutPolicy.TextScale, VerticalScrollbarGutter.Width,
                 _searchRow.Height > 0 ? (_header.IsVisible ? Math.Max(48, _header.Height) : 0) + _searchRow.Height : 0,
                 forceSingleColumn: _textOnly || DeviceInfo.Idiom == DeviceIdiom.Phone);
             _card.WidthRequest = layout.Width;
@@ -538,56 +529,25 @@ internal sealed class QuizChoicePage : ContentPage
             if (!ReferenceEquals(_list.ItemsLayout, itemsLayout)) _list.ItemsLayout = itemsLayout;
             _list.ItemSizingStrategy = layout.UseList ? ItemSizingStrategy.MeasureAllItems : GridSizingStrategy;
 #if WINDOWS
-            ApplyWindowsLayout();
-#elif ANDROID
-            ApplyAndroidScrollbarGutter();
+            ApplyWindowsGridLayout();
 #endif
         }
         finally { _resizing = false; }
     }
 
-#if ANDROID
-    private void ApplyAndroidScrollbarGutter()
-    {
-        if (_dismissed || _list.Handler?.PlatformView is not Android.Views.View nativeList) return;
-
-        // Keep the scrollbar at the outer edge while the RecyclerView lays out
-        // its choice cards within the padded content area.
-        nativeList.ScrollBarStyle = Android.Views.ScrollbarStyles.OutsideOverlay;
-        double density = nativeList.Resources?.DisplayMetrics?.Density ?? 1;
-        int rightPadding = Math.Max(nativeList.PaddingRight, (int)Math.Ceiling(ScrollbarGutter * density));
-        if (nativeList.PaddingRight != rightPadding)
-            nativeList.SetPadding(nativeList.PaddingLeft, nativeList.PaddingTop, rightPadding, nativeList.PaddingBottom);
-    }
-#endif
-
 #if WINDOWS
-    private void ApplyWindowsLayout()
+    private void ApplyWindowsGridLayout()
     {
-        if (_dismissed) return;
-        if (_list.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Control nativeList)
-        {
-            // Both the MAUI 11 ItemsView and the legacy ListViewBase expose
-            // Padding on Control. Keep the last card clear of the scroll bar.
-            nativeList.Padding = new Microsoft.UI.Xaml.Thickness(0, 0, ScrollbarGutter, 0);
-            if (nativeList is Microsoft.UI.Xaml.Controls.ItemsView itemsView &&
-                itemsView.Layout is Microsoft.UI.Xaml.Controls.UniformGridLayout grid &&
-                _list.ItemsLayout is GridItemsLayout columns && _card.WidthRequest > 0)
-            {
-                // MAUI 11 uses UniformGridLayout: Span is only a maximum, and
-                // auto width caches the first template's full-row measurement.
-                // Supply the cross-axis size explicitly, using the same spacing
-                // adjustment as MAUI's ApplyMinItemSizeForSpan. Subtract our
-                // inner padding and scrollbar gutter before dividing into cells.
-                double width = _card.WidthRequest - _card.Padding.HorizontalThickness
-                    - 2 * _card.StrokeThickness - ScrollbarGutter;
-                grid.MinItemWidth = Math.Max(1, Math.Floor(width / columns.Span) - columns.HorizontalItemSpacing);
-                // The first native measurement can precede the responsive
-                // HeightRequest binding. Do not retain that smaller cached row
-                // height: reserve the whole Border plus its 2px outer margins.
-                grid.MinItemHeight = ChoiceCardHeight + 4;
-            }
-        }
+        if (_dismissed || _list.Handler?.PlatformView is not Microsoft.UI.Xaml.Controls.ItemsView itemsView ||
+            itemsView.Layout is not Microsoft.UI.Xaml.Controls.UniformGridLayout grid ||
+            _list.ItemsLayout is not GridItemsLayout columns || _card.WidthRequest <= 0) return;
+
+        // WinUI only uses Span as an upper limit. Supply the cell dimensions
+        // after accounting for the list's scrollbar gutter and item spacing.
+        double width = _card.WidthRequest - _card.Padding.HorizontalThickness
+            - 2 * _card.StrokeThickness - VerticalScrollbarGutter.Width;
+        grid.MinItemWidth = Math.Max(1, Math.Floor(width / columns.Span) - columns.HorizontalItemSpacing);
+        grid.MinItemHeight = ChoiceCardHeight + 4;
     }
 #endif
 

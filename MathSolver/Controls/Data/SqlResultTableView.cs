@@ -20,8 +20,9 @@ public sealed class SqlResultTableView : ContentView
     private const double RowHeight = 44;
     private const double NumberWidth = 52;
     private const double InsertRowHeight = 116;
-    private const double ScrollBarGutter = 20;
+    private const double ScrollBarGutter = VerticalScrollbarGutter.Width;
     private static readonly IValueConverter RowScrollOffset = new NegativeScrollOffsetConverter();
+    private static readonly IValueConverter RowViewportWidth = new ReadingColumnWidthConverter(double.PositiveInfinity, ScrollBarGutter);
     private bool _handlerChanging;
     private readonly Grid _insertRow = new() { ColumnSpacing = 0, RowSpacing = 0, IsVisible = false };
     private readonly Dictionary<string, DraftCell> _insertCells = [];
@@ -79,6 +80,7 @@ public sealed class SqlResultTableView : ContentView
 
     public SqlResultTableView()
     {
+        VerticalScrollbarGutter.Attach(_rows);
         _table.Add(_header);
         _table.Add(_insertRow, 0, 1);
         _table.Add(_rows, 0, 2);
@@ -310,7 +312,7 @@ public sealed class SqlResultTableView : ContentView
         var grid = new Grid { ColumnSpacing = 0, RowSpacing = 0, HeightRequest = RowHeight };
         var viewport = new AbsoluteLayout { HeightRequest = RowHeight, IsClippedToBounds = true,
             HorizontalOptions = LayoutOptions.Start };
-        viewport.SetBinding(WidthRequestProperty, new Binding(nameof(WidthRequest), source: _rows));
+        viewport.SetBinding(WidthRequestProperty, new Binding(nameof(WidthRequest), source: _rows, converter: RowViewportWidth));
         grid.SetBinding(TranslationXProperty, new Binding(nameof(ScrollView.ScrollX), source: _scroll, converter: RowScrollOffset));
         viewport.Add(grid);
         double rowWidth = widths.Sum();

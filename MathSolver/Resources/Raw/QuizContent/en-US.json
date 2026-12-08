@@ -278,12 +278,12 @@
     },
     {
       "Id": "Preview.HelpDesktop",
-      "Text": "Drag to explore • Ctrl + mouse wheel to zoom • Click % to fit • Esc to close",
+      "Text": "Drag to pan. Hold Ctrl and scroll to zoom. Click the zoom level to fit. Press Esc to close.",
       "Variables": []
     },
     {
       "Id": "Preview.HelpTouch",
-      "Text": "Pinch to zoom and drag to explore. Tap % to fit the diagram.",
+      "Text": "Pinch to zoom. Drag to pan. Tap the zoom level to fit.",
       "Variables": []
     },
     {

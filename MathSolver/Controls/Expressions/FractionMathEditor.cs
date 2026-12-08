@@ -307,6 +307,7 @@ public sealed class FractionMathEditor : ContentView
         // Changing the native WinUI TextBox background during wallpaper resource
         // propagation can fail. Apply the tint to the field's layout instead.
         display.SetDynamicResource(BackgroundColorProperty, "WallpaperInputBackgroundColor");
+        display.SetSizeToText(true);
         var field = new Field(group, entry, display);
         group.Parts.Insert(index, field);
         SizeField(field);
@@ -324,7 +325,7 @@ public sealed class FractionMathEditor : ContentView
         entry.Completed += (_, _) => Move(1);
         display.SizeChanged += (_, _) =>
         {
-            if (!UseScientificKeypad && entry.IsFocused && entry.CursorPosition == entry.Text?.Length &&
+            if (entry.IsFocused && entry.CursorPosition == entry.Text?.Length &&
                 display.Width > _expression.Width && _expression.Handler is not null)
                 _ = _expression.ScrollToAsync(display, ScrollToPosition.End, animated: false);
         };
@@ -377,23 +378,19 @@ public sealed class FractionMathEditor : ContentView
         entry.SetBinding(SemanticProperties.DescriptionProperty, (BindingBase)localized.ProvideValue(null!));
     }
 
-    private void SizeField(Field field)
+    private static void SizeField(Field field)
     {
         Entry input = field.Input;
-        int length = input.Text?.Length ?? 0;
-        // Retain a small caret target between templates without reserving a full text box.
-        int minimum = input.Placeholder is not null || field.Group.Parts.Count == 1 ? 44 : 8;
-        field.Display.SetSizeToText(!UseScientificKeypad);
-        if (!UseScientificKeypad && length > 0)
+        if (!string.IsNullOrEmpty(input.Text))
         {
             field.Display.WidthRequest = -1;
             field.Display.MinimumWidthRequest = input.Placeholder is null ? 24 : 44;
             return;
         }
 
+        // Retain a small caret target between templates without reserving a full text box.
         field.Display.MinimumWidthRequest = -1;
-        field.Display.WidthRequest = length == 0 ? minimum :
-            Math.Clamp(12 + length * 11, input.Placeholder is null ? 24 : 44, 336);
+        field.Display.WidthRequest = input.Placeholder is not null || field.Group.Parts.Count == 1 ? 44 : 8;
     }
 
     private void InsertFraction(bool mixed)
@@ -558,7 +555,7 @@ public sealed class FractionMathEditor : ContentView
 #endif
         if (_expression.Handler is not null)
         {
-            bool showEnd = !UseScientificKeypad && field.Display.Width > _expression.Width &&
+            bool showEnd = field.Display.Width > _expression.Width &&
                 position == field.Input.Text?.Length;
             _ = _expression.ScrollToAsync(field.Display,
                 showEnd ? ScrollToPosition.End : ScrollToPosition.MakeVisible, animated: false);

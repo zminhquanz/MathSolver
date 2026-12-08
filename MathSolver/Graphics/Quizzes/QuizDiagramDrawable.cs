@@ -39,7 +39,10 @@ public sealed class QuizDiagramDrawable(QuizDiagram diagram) : IDrawable
             canvas.FontColor = text;
             canvas.FontSize = 14;
             float width = dirtyRect.Width - 28;
+            bool fractions = diagram.Kind == "fractions";
             float rowHeight = dirtyRect.Height / Math.Max(1, diagram.Rows.Count);
+            if (fractions) rowHeight = Math.Min(rowHeight, 104);
+            float topInset = fractions ? (dirtyRect.Height - rowHeight * diagram.Rows.Count) / 2 : 0;
             void Text(string value, float x, float y, float w, float h = 30) =>
                 canvas.DrawString(value, x, y, w, h, HorizontalAlignment.Center, VerticalAlignment.Center);
             void FractionLabel(string numerator, string denominator, float y, float height)
@@ -57,32 +60,45 @@ public sealed class QuizDiagramDrawable(QuizDiagram diagram) : IDrawable
             for (int index = 0; index < diagram.Rows.Count; index++)
             {
                 QuizDiagramRow row = diagram.Rows[index];
-                float y = index * rowHeight + 4;
+                float y = topInset + index * rowHeight + 4;
                 float labelHeight = Math.Min(42, rowHeight * .4f);
                 string[] labelParts = row.Label.Split('/');
-                bool fractionLabel = diagram.Kind == "fractions" && labelParts.Length == 2 &&
+                bool fractionLabel = fractions && labelParts.Length == 2 &&
                     BigInteger.TryParse(labelParts[0], out _) && BigInteger.TryParse(labelParts[1], out _);
                 if (fractionLabel) FractionLabel(labelParts[0], labelParts[1], y, labelHeight);
                 else Text(row.Label, 14, y, width, labelHeight);
                 float top = y + labelHeight + 6;
-                if (diagram.Kind == "fractions")
+                if (fractions)
                 {
-                    // Cap density, never silently truncate an improper fraction into a proper one.
                     if (row.FractionNumerator is not int n || row.FractionDenominator is not int d || d <= 0 ||
-                        n < 0 || d > 32 || n > d * 6)
-                    {
+                        n < 0 || n > (long)d * 6)
                         continue;
-                    }
-                    int wholes = Math.Max(1, (n + d - 1) / d);
-                    float barHeight = Math.Min(20, (rowHeight - 54) / wholes - 3);
+                    int wholes = Math.Max(1, (int)((n + (long)d - 1) / d));
+                    float barHeight = Math.Min(20, (rowHeight - labelHeight - 14) / wholes - 3);
+                    if (barHeight < 2) continue;
+                    float barWidth = Math.Min(width, 420);
+                    float x = (dirtyRect.Width - barWidth) / 2;
+                    // Dense divisions merge at screen scale. In that case keep the
+                    // exact label and fill the same proportion without tiny ticks.
+                    bool showDivisions = d <= 32 && barWidth / d >= 5;
                     for (int whole = 0; whole < wholes; whole++)
-                    for (int part = 0; part < d; part++)
                     {
-                        float x = 14 + width * part / d, w = width / d;
                         float cellY = top + whole * (barHeight + 3);
-                        canvas.FillColor = accent.WithAlpha(whole * d + part < n ? .65f : .08f);
-                        canvas.FillRectangle(x, cellY, w, barHeight);
-                        canvas.DrawRectangle(x, cellY, w, barHeight);
+                        double filled = Math.Clamp((n - (long)whole * d) / (double)d, 0, 1);
+                        canvas.FillColor = accent.WithAlpha(.08f);
+                        canvas.FillRectangle(x, cellY, barWidth, barHeight);
+                        if (filled > 0)
+                        {
+                            canvas.FillColor = accent.WithAlpha(.65f);
+                            canvas.FillRectangle(x, cellY, (float)(barWidth * filled), barHeight);
+                        }
+                        canvas.DrawRectangle(x, cellY, barWidth, barHeight);
+                        if (showDivisions)
+                            for (int part = 1; part < d; part++)
+                            {
+                                float division = x + barWidth * part / d;
+                                canvas.DrawLine(division, cellY, division, cellY + barHeight);
+                            }
                     }
                 }
                 else if (row.Direction != 0)

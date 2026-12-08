@@ -63,6 +63,18 @@ internal static partial class PuzzleTests
             var fraction = new FractionQuizGenerator(new FractionCalculationEngine(), new Random(4))
                 .Generate(ArithmeticQuizMode.Essay, FractionOperation.Add);
             CheckSourceAndAnswerIndependence(fraction, language);
+            var largeDenominators = fraction with
+            {
+                FractionProblem = fraction.FractionProblem! with
+                {
+                    LeftOperand = new(117, 433), RightOperand = new(83, 97)
+                }
+            };
+            var fractionDiagram = QuizDiagramBuilder.Build(largeDenominators, language)!;
+            Require(fractionDiagram.Rows.Select(row => (row.FractionNumerator, row.FractionDenominator))
+                .SequenceEqual(new (int?, int?)[] { (117, 433), (83, 97) }),
+                "The fraction diagram must keep large denominators so its renderer can shade the given proportions.");
+            CheckSourceAndAnswerIndependence(largeDenominators, language);
             foreach (var key in new[] { "ShowDiagram", "HideDiagram", "EnlargeDiagram", "CloseDiagram", "DiagramZoom", "DiagramNotToScale" })
                 Require(MathSolver.Services.Localization.QuizLocalizationOverrides.TryGetValue("Quiz." + key,
                     language == AppLanguage.Vietnamese ? "vi" : "en", out var value) && value.Length > 0, "Missing diagram translation.");

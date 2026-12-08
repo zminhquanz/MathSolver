@@ -22,76 +22,85 @@
             <Setter Property="LineBreakMode" Value="WordWrap" />
         </Style>
     </ContentPage.Resources>
-    <ScrollView x:Name="ProfileScroll">
-        <VerticalStackLayout Padding="16,24" Spacing="14"
-                             WidthRequest="{Binding Source={x:Reference ProfileScroll}, Path=Width, x:DataType='ScrollView'}"
-                             MaximumWidthRequest="680" HorizontalOptions="Center">
-            <ActivityIndicator x:Name="Loading" IsVisible="False" Color="{DynamicResource PrimaryColor}" />
-            <Label x:Name="StorageError" Text="{loc:Translate PlayerProgress.StorageError}"
-                   IsVisible="False" TextColor="{DynamicResource DangerColor}" />
-            <Button x:Name="RetryButton" Text="{loc:Translate PlayerProgress.Retry}" Style="{StaticResource PlayerAction}"
-                    IsVisible="False" Clicked="OnRetryClicked" />
+    <Grid>
+        <ScrollView x:Name="ProfileScroll">
+            <VerticalStackLayout Padding="16,24" Spacing="14"
+                                 WidthRequest="{Binding Source={x:Reference ProfileScroll}, Path=Width, x:DataType='ScrollView'}"
+                                 MaximumWidthRequest="680" HorizontalOptions="Center">
+                <Label x:Name="StorageError" Text="{loc:Translate PlayerProgress.StorageError}"
+                       IsVisible="False" TextColor="{DynamicResource DangerColor}" />
+                <Button x:Name="RetryButton" Text="{loc:Translate PlayerProgress.Retry}" Style="{StaticResource PlayerAction}"
+                        IsVisible="False" Clicked="OnRetryClicked" />
 
-            <Border x:Name="NameCard" Style="{StaticResource SolverCardStyle}" IsVisible="False">
-                <VerticalStackLayout Spacing="12">
-                    <controls:ThemedSvgPathIcon Data="{x:Static controls:PlayerBadgeIconPaths.Player}"
-                        WidthRequest="32" HeightRequest="32" HorizontalOptions="Start"
-                        AutomationProperties.IsInAccessibleTree="False" />
-                    <Label x:Name="NameHeading" Style="{StaticResource PlayerHeading}" SemanticProperties.HeadingLevel="Level1" />
-                    <Label x:Name="NameHint" Text="{loc:Translate PlayerProgress.OnboardingHint}" Style="{StaticResource PlayerBody}" />
-                    <Border Stroke="{DynamicResource BorderBrush}" BackgroundColor="{DynamicResource SurfaceAltColor}"
-                            StrokeShape="RoundRectangle 10" Padding="10,0">
-                        <Entry x:Name="NameEntry" Placeholder="{loc:Translate PlayerProgress.Name}"
-                               SemanticProperties.Description="{loc:Translate PlayerProgress.Name}"
-                               ReturnType="Done" MinimumHeightRequest="48"
-                               TextColor="{DynamicResource TextPrimaryColor}" Completed="OnSaveName" />
-                    </Border>
-                    <Label x:Name="NameError" IsVisible="False" TextColor="{DynamicResource DangerColor}" />
-                    <Button x:Name="SaveName" Style="{StaticResource SolverPrimaryActionStyle}"
-                            MinimumHeightRequest="48" Clicked="OnSaveName" />
-                    <Button x:Name="CancelName" Text="{loc:Translate PlayerProgress.Cancel}"
-                            Style="{StaticResource PlayerAction}" Clicked="OnCancelName" />
-                </VerticalStackLayout>
-            </Border>
-
-            <VerticalStackLayout x:Name="Dashboard" Spacing="14" IsVisible="False">
-                <Border Style="{StaticResource SolverCardStyle}">
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="{loc:Translate PlayerProgress.PlayerHeading}"
-                               Style="{StaticResource PlayerHeading}" SemanticProperties.HeadingLevel="Level1" />
-                        <Label x:Name="ActiveName" FontSize="26" FontAttributes="Bold"
-                               TextColor="{DynamicResource TextPrimaryColor}" />
-                        <Grid ColumnDefinitions="*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8"
-                              controls:AdaptiveColumns.MinimumColumnWidth="148">
-                            <Border Style="{StaticResource SolverCardStyle}" Padding="12" StrokeThickness="0"
-                                    BackgroundColor="{DynamicResource SurfaceAltColor}">
-                                <VerticalStackLayout Spacing="4">
-                                    <Label Text="{loc:Translate PlayerProgress.Usage}" Style="{StaticResource PlayerBody}" />
-                                    <Label x:Name="UsageTotal" Style="{StaticResource PlayerHeading}" />
-                                </VerticalStackLayout>
-                            </Border>
-                            <Border Grid.Row="1" Style="{StaticResource SolverCardStyle}" Padding="12" StrokeThickness="0"
-                                    BackgroundColor="{DynamicResource SurfaceAltColor}">
-                                <VerticalStackLayout Spacing="4">
-                                    <Label Text="{loc:Translate PlayerProgress.BadgesEarned}" Style="{StaticResource PlayerBody}" />
-                                    <Label x:Name="AchievementTotal" Style="{StaticResource PlayerHeading}" />
-                                </VerticalStackLayout>
-                            </Border>
-                        </Grid>
-                        <Label Text="{loc:Translate PlayerProgress.UsageHint}" Style="{StaticResource PlayerBody}" />
-                        <VerticalStackLayout x:Name="OtherPlayers" Spacing="6" />
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
-                            <Button Text="{loc:Translate PlayerProgress.NewPlayer}"
-                                    Style="{StaticResource PlayerAction}" Clicked="OnAddPlayer" />
-                            <Button Grid.Column="1" Text="{loc:Translate PlayerProgress.Rename}"
-                                    Style="{StaticResource PlayerAction}" Clicked="OnRenamePlayer" />
-                            <Button x:Name="DeletePlayer" Grid.Row="1" Grid.ColumnSpan="2"
-                                    Text="{loc:Translate PlayerProgress.Delete}"
-                                    Style="{StaticResource PlayerAction}" Clicked="OnDeletePlayer" />
-                        </Grid>
+                <Border x:Name="NameCard" Style="{StaticResource SolverCardStyle}" IsVisible="False">
+                    <VerticalStackLayout Spacing="12">
+                        <controls:ThemedSvgPathIcon Data="{x:Static controls:PlayerBadgeIconPaths.Player}"
+                            WidthRequest="32" HeightRequest="32" HorizontalOptions="Start"
+                            AutomationProperties.IsInAccessibleTree="False" />
+                        <Label x:Name="NameHeading" Style="{StaticResource PlayerHeading}" SemanticProperties.HeadingLevel="Level1" />
+                        <Label x:Name="NameHint" Text="{loc:Translate PlayerProgress.OnboardingHint}" Style="{StaticResource PlayerBody}" />
+                        <Border Stroke="{DynamicResource BorderBrush}" BackgroundColor="{DynamicResource SurfaceAltColor}"
+                                StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Entry x:Name="NameEntry" Placeholder="{loc:Translate PlayerProgress.Name}"
+                                   SemanticProperties.Description="{loc:Translate PlayerProgress.Name}"
+                                   ReturnType="Done" MinimumHeightRequest="48"
+                                   TextColor="{DynamicResource TextPrimaryColor}" Completed="OnSaveName" />
+                        </Border>
+                        <Label x:Name="NameError" IsVisible="False" TextColor="{DynamicResource DangerColor}" />
+                        <Button x:Name="SaveName" Style="{StaticResource SolverPrimaryActionStyle}"
+                                MinimumHeightRequest="48" Clicked="OnSaveName" />
+                        <Button x:Name="CancelName" Text="{loc:Translate PlayerProgress.Cancel}"
+                                Style="{StaticResource PlayerAction}" Clicked="OnCancelName" />
                     </VerticalStackLayout>
                 </Border>
+
+                <VerticalStackLayout x:Name="Dashboard" Spacing="14" IsVisible="False">
+                    <Border Style="{StaticResource SolverCardStyle}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{loc:Translate PlayerProgress.PlayerHeading}"
+                                   Style="{StaticResource PlayerHeading}" SemanticProperties.HeadingLevel="Level1" />
+                            <Label x:Name="ActiveName" FontSize="26" FontAttributes="Bold"
+                                   TextColor="{DynamicResource TextPrimaryColor}" />
+                            <Grid ColumnDefinitions="*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8"
+                                  controls:AdaptiveColumns.MinimumColumnWidth="148">
+                                <Border Style="{StaticResource SolverCardStyle}" Padding="12" StrokeThickness="0"
+                                        BackgroundColor="{DynamicResource SurfaceAltColor}">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{loc:Translate PlayerProgress.Usage}" Style="{StaticResource PlayerBody}" />
+                                        <Label x:Name="UsageTotal" Style="{StaticResource PlayerHeading}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Border Grid.Row="1" Style="{StaticResource SolverCardStyle}" Padding="12" StrokeThickness="0"
+                                        BackgroundColor="{DynamicResource SurfaceAltColor}">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{loc:Translate PlayerProgress.BadgesEarned}" Style="{StaticResource PlayerBody}" />
+                                        <Label x:Name="AchievementTotal" Style="{StaticResource PlayerHeading}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Grid>
+                            <Label Text="{loc:Translate PlayerProgress.UsageHint}" Style="{StaticResource PlayerBody}" />
+                            <VerticalStackLayout x:Name="OtherPlayers" Spacing="6" />
+                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                                <Button Text="{loc:Translate PlayerProgress.NewPlayer}"
+                                        Style="{StaticResource PlayerAction}" Clicked="OnAddPlayer" />
+                                <Button Grid.Column="1" Text="{loc:Translate PlayerProgress.Rename}"
+                                        Style="{StaticResource PlayerAction}" Clicked="OnRenamePlayer" />
+                                <Button x:Name="DeletePlayer" Grid.Row="1" Grid.ColumnSpan="2"
+                                        Text="{loc:Translate PlayerProgress.Delete}"
+                                        Style="{StaticResource PlayerAction}" Clicked="OnDeletePlayer" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
             </VerticalStackLayout>
+        </ScrollView>
+
+        <VerticalStackLayout x:Name="LoadingStatus" Spacing="12" IsVisible="False"
+                             HorizontalOptions="Center" VerticalOptions="Center">
+            <ActivityIndicator x:Name="LoadingIndicator" WidthRequest="36" HeightRequest="36"
+                               HorizontalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+            <Label Text="{loc:Translate PlayerProgress.Loading}" Style="{StaticResource PlayerBody}"
+                   HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
-    </ScrollView>
+    </Grid>
 </ContentPage>

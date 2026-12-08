@@ -25,7 +25,8 @@ internal sealed class TopicChooser
     {
         Overlay = overlayHost; Choices = choiceButtons; Search = searchBar; Heading = heading;
         Empty = empty; Close = close; this.canUse = canUse; this.dismiss = dismissChooser;
-        var choices = new VerticalStackLayout { Spacing = 8 };
+        var scrollbarInset = new Thickness(0, 0, VerticalScrollbarGutter.Width, 0);
+        var choices = new VerticalStackLayout { Spacing = 8, Padding = scrollbarInset };
         for (int i = 0; i < Choices.Length; i++)
         {
             int index = i;
@@ -55,7 +56,8 @@ internal sealed class TopicChooser
         Close.SetDynamicResource(Button.BackgroundColorProperty, "SurfaceAltColor");
         Close.Clicked += (_, _) => dismissChooser();
         Close.Loaded += (_, _) => QueueFocus();
-        var search = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
+        var search = new Grid { Margin = scrollbarInset, ColumnSpacing = 8,
+            ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
         search.Add(Search); search.Add(Close, 1, 0);
         var body = new Grid { RowSpacing = 8, RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) } };
         body.Add(Heading); body.Add(search, 0, 1); body.Add(List, 0, 2);

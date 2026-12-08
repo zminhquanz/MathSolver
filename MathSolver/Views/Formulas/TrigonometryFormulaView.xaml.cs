@@ -18,15 +18,26 @@ public partial class TrigonometryFormulaView : ContentView
             Columns(100, Fraction("a", "c", "sin α ="), Fraction("b", "c", "cos α ="),
                 Fraction("a", "b", "tan α ="), Fraction("b", "a", "cot α ="))), 0, 0);
         FormulaCards.Add(Card("SpecialAngles", AngleTable()), 0, 1);
-        FormulaCards.Add(Card("Complement", MathLine("α + β = 90°", bold: true),
-            Columns(128, MathLine("sin α = cos β"), MathLine("cos α = sin β"),
-                MathLine("tan α = cot β"), MathLine("cot α = tan β")),
-            Inset(Fraction("√3", "2", "sin 60° = cos 30° ="))), 0, 2);
-        FormulaCards.Add(Card("Identities", MathLine("sin² α + cos² α = 1", bold: true),
-            Columns(136, Fraction("sin α", "cos α", "tan α ="), Fraction("cos α", "sin α", "cot α =")),
-            MathLine("tan α × cot α = 1")), 0, 3);
+        FormulaCards.Add(RelationshipCard("Complement", "α + β = 90°",
+            Columns(112, MathLine("sin α = cos β", centered: true), MathLine("cos α = sin β", centered: true),
+                MathLine("tan α = cot β", centered: true), MathLine("cot α = tan β", centered: true)),
+            Fraction("√3", "2", "sin 60° = cos 30° =", centered: true)), 0, 2);
+        FormulaCards.Add(RelationshipCard("Identities", "sin² α + cos² α = 1",
+            Columns(112, Fraction("sin α", "cos α", "tan α =", centered: true),
+                Fraction("cos α", "sin α", "cot α =", centered: true)),
+            MathLine("tan α × cot α = 1", centered: true)), 0, 3);
 
         FormulaContent.Add(RightTriangleCard());
+    }
+
+    private static Border RelationshipCard(string titleKey, string identity, Grid formulas, View footer)
+    {
+        formulas.MaximumWidthRequest = 360;
+        formulas.VerticalOptions = LayoutOptions.Center;
+        var panel = Inset(formulas);
+        panel.MinimumHeightRequest = 76;
+        footer.MinimumHeightRequest = 44;
+        return Card(titleKey, MathLine(identity, centered: true, bold: true), panel, Divider(), footer);
     }
 
     private static Border RightTriangleCard()
@@ -157,7 +168,7 @@ public partial class TrigonometryFormulaView : ContentView
         return cell;
     }
 
-    private static View Fraction(string numerator, string denominator, string? prefix = null)
+    private static View Fraction(string numerator, string denominator, string? prefix = null, bool centered = false)
     {
         var bar = new BoxView { HeightRequest = 1, MinimumWidthRequest = 18, InputTransparent = true };
         bar.SetDynamicResource(BoxView.ColorProperty, "WallpaperTextPrimaryColor");
@@ -173,7 +184,12 @@ public partial class TrigonometryFormulaView : ContentView
         string expression = $"{numerator}/{denominator}";
         if (prefix is not null)
         {
-            var equation = new FlexLayout { Wrap = FlexWrap.Wrap, AlignItems = FlexAlignItems.Center };
+            var equation = new FlexLayout
+            {
+                Wrap = FlexWrap.Wrap,
+                AlignItems = FlexAlignItems.Center,
+                JustifyContent = centered ? FlexJustify.Center : FlexJustify.Start
+            };
             var label = MathLine(prefix);
             label.Margin = new Thickness(0, 0, 6, 0);
             equation.Add(label);

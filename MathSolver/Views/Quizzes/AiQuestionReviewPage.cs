@@ -203,7 +203,7 @@ public sealed class AiQuestionReviewPage : ContentPage
         progress.Add(_completion, 1);
         var header = new VerticalStackLayout
         {
-            Spacing = 12, Margin = new Thickness(0, 16, 0, 16),
+            Spacing = 12, Margin = new Thickness(0, 16, VerticalScrollbarGutter.HeaderTrailingMargin, 16),
             HorizontalOptions = LayoutOptions.Center,
             Children = { count, hint, ActionGrid(_approveAll, _rejectAll), _emptyState, _retry }
         };
@@ -213,6 +213,7 @@ public sealed class AiQuestionReviewPage : ContentPage
         _items.Header = header;
         _items.Footer = new BoxView { HeightRequest = 24, InputTransparent = true, Color = Colors.Transparent };
         _items.ItemsSource = _cards;
+        VerticalScrollbarGutter.Attach(_items);
         _items.ItemTemplate = new DataTemplate(CreateCard);
         // A separate Auto row keeps selected actions reachable while the virtualized
         // list scrolls. Adaptive columns keep long localized captions usable on phones.
@@ -226,7 +227,7 @@ public sealed class AiQuestionReviewPage : ContentPage
         {
             Padding = new Thickness(12), StrokeThickness = 1,
             StrokeShape = new RoundRectangle { CornerRadius = 12 }, Content = selectionContent,
-            HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 4, 0, 8)
+            HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 4, VerticalScrollbarGutter.Width, 8)
         };
         selectionBar.SetDynamicResource(BackgroundColorProperty, "SurfaceColor");
         selectionBar.SetDynamicResource(Border.StrokeProperty, "BorderColor");
@@ -368,7 +369,8 @@ public sealed class AiQuestionReviewPage : ContentPage
 
     private void ConstrainWidth(View view)
     {
-        var binding = new Binding(nameof(Width), source: _items, converter: new ReadingColumnWidthConverter(1160, 48));
+        var binding = new Binding(nameof(Width), source: _items,
+            converter: new ReadingColumnWidthConverter(1160, 48 + VerticalScrollbarGutter.Width));
         view.SetBinding(WidthRequestProperty, binding);
     }
 
