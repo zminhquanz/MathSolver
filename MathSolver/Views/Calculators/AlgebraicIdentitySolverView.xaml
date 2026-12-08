@@ -48,6 +48,7 @@
                                 Clicked="OnModeClicked" />
                             <Button
                                 x:Name="ExpansionModeButton"
+                                controls:MathNavigationIcon.Key="AlgebraicIdentitySolver.Mode.Expansion"
                                 Grid.Column="1"
                                 Text="{localization:Translate AlgebraicIdentitySolver.Mode.Expansion}"
                                 Style="{StaticResource SolverChoiceButtonStyle}"

@@ -840,7 +840,7 @@
     "CompositeExpression.Error.InvalidExpression": "Check the numbers, operators, and matching brackets. Write fractions as a/b and mixed numbers as 4 1/2.",
     "CompositeExpression.Error.NonRealRoot": "An even root of a negative number has no real value.",
     "Calculation.Tabs.AlgebraicIdentities": "Hằng đẳng thức",
-    "AlgebraicIdentitySolver.Mode.Coefficients": "Hệ số",
+    "AlgebraicIdentitySolver.Mode.Coefficients": "ab Hệ số",
     "AlgebraicIdentitySolver.Mode.Expansion": "Khai triển",
     "AlgebraicIdentitySolver.InputHint": "Dấu phẩy phân nhóm hàng nghìn. Dấu chấm tách phần thập phân.",
     "AlgebraicIdentitySolver.ValueA": "Giá trị a",

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<base:LocalizedSolverView x:Class="MathSolver.Views.TrigonometrySolverView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:base="clr-namespace:MathSolver.Views.Base"
+    xmlns:controls="clr-namespace:MathSolver.Controls"
+    xmlns:loc="clr-namespace:MathSolver.MarkupExtensions"
+    BackgroundColor="Transparent">
+    <base:LocalizedSolverView.Resources>
+        <Style x:Key="TrigEntry" TargetType="Entry">
+            <Setter Property="MinimumHeightRequest" Value="{DynamicResource Density.ControlHeight}" />
+            <Setter Property="TextColor" Value="{DynamicResource WallpaperTextPrimaryColor}" />
+            <Setter Property="PlaceholderColor" Value="{DynamicResource WallpaperTextSecondaryColor}" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="IsSpellCheckEnabled" Value="False" />
+            <Setter Property="IsTextPredictionEnabled" Value="False" />
+            <Setter Property="MaxLength" Value="256" />
+        </Style>
+        <Style x:Key="TrigPickerFrame" TargetType="Border" BasedOn="{StaticResource SolverInputBorderStyle}">
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style x:Key="TrigPicker" TargetType="Picker" BasedOn="{StaticResource DefaultPickerStyle}">
+            <Setter Property="MinimumHeightRequest" Value="{OnPlatform Android=56, Default=48}" />
+            <Setter Property="TextColor" Value="{DynamicResource WallpaperTextPrimaryColor}" />
+            <Setter Property="TitleColor" Value="{DynamicResource WallpaperTextSecondaryColor}" />
+        </Style>
+    </base:LocalizedSolverView.Resources>
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout Style="{StaticResource SolverFixedHeaderStyle}">
+            <VerticalStackLayout Style="{StaticResource SolverHeroStyle}">
+                <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                    <controls:EmojiLabel Text="📐" Style="{StaticResource SolverHeroSymbolStyle}" VerticalOptions="Center"
+                        AutomationProperties.IsInAccessibleTree="False" />
+                    <Label Text="{loc:Translate Calculation.Tabs.Trigonometry}" VerticalOptions="Center"
+                        Style="{StaticResource SolverHeroTitleStyle}" SemanticProperties.HeadingLevel="Level1" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1" controls:SolverWorkspace.IsEnabled="True">
+            <VerticalStackLayout Style="{StaticResource SolverScrollableContentStyle}">
+                <Border Style="{StaticResource SolverCardStyle}">
+                    <VerticalStackLayout Spacing="{DynamicResource Density.Spacing}">
+                        <Label Text="{loc:Translate Trigonometry.ChooseMode}" Style="{StaticResource SolverSectionTitleStyle}" />
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6" RowSpacing="6"
+                            controls:AdaptiveColumns.MinimumColumnWidth="125" controls:AdaptiveColumns.MaximumColumns="4">
+                            <Button x:Name="AngleMode" Text="{loc:Translate Trigonometry.Mode.Angle}"
+                                controls:MathNavigationIcon.Key="Trigonometry.Mode.Angle"
+                                Style="{StaticResource SolverChoiceButtonStyle}" LineBreakMode="WordWrap" Clicked="OnModeClicked" />
+                            <Button x:Name="RatioMode" Grid.Column="1" Text="{loc:Translate Trigonometry.Mode.Ratio}"
+                                controls:MathNavigationIcon.Key="Trigonometry.Mode.Ratio"
+                                Style="{StaticResource SolverChoiceButtonStyle}" LineBreakMode="WordWrap" Clicked="OnModeClicked" />
+                            <Button x:Name="TriangleMode" Grid.Column="2" Text="{loc:Translate Trigonometry.Mode.Triangle}"
+                                controls:MathNavigationIcon.Key="Trigonometry.Mode.Triangle"
+                                Style="{StaticResource SolverChoiceButtonStyle}" LineBreakMode="WordWrap" Clicked="OnModeClicked" />
+                            <Button x:Name="ExpressionMode" Grid.Column="3" Text="{loc:Translate Trigonometry.Mode.Expression}"
+                                controls:MathNavigationIcon.Key="Trigonometry.Mode.Expression"
+                                Style="{StaticResource SolverChoiceButtonStyle}" LineBreakMode="WordWrap" Clicked="OnModeClicked" />
+                        </Grid>
+                        <Label x:Name="InputHint" Style="{StaticResource SolverSupportingTextStyle}" />
+                        <VerticalStackLayout x:Name="FunctionPickerSection" IsVisible="False" Spacing="6">
+                            <Label Text="{loc:Translate Trigonometry.RatioType}" Style="{StaticResource SolverSectionTitleStyle}" />
+                            <Border Style="{StaticResource TrigPickerFrame}">
+                                <Picker x:Name="FunctionPicker" Style="{StaticResource TrigPicker}" SelectedIndexChanged="OnSelectionChanged"
+                                    SemanticProperties.Description="{loc:Translate Trigonometry.RatioType}" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowSpacing="10" controls:AdaptiveColumns.MinimumColumnWidth="220">
+                            <VerticalStackLayout x:Name="FirstInputSection" Spacing="6">
+                                <VerticalStackLayout x:Name="FirstGivenPickerSection" IsVisible="False" Spacing="6">
+                                    <Label Text="{loc:Translate Trigonometry.FirstGiven}" Style="{StaticResource SolverSectionTitleStyle}" />
+                                    <Border Style="{StaticResource TrigPickerFrame}">
+                                        <Picker x:Name="FirstGivenPicker" Style="{StaticResource TrigPicker}" SelectedIndexChanged="OnSelectionChanged"
+                                            SemanticProperties.Description="{loc:Translate Trigonometry.FirstGiven}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                                <Label x:Name="FirstInputLabel" Style="{StaticResource SolverSectionTitleStyle}" />
+                                <Border Style="{StaticResource SolverInputBorderStyle}">
+                                    <Entry x:Name="FirstInput" Style="{StaticResource TrigEntry}" ReturnType="Done"
+                                        TextChanged="OnInputChanged" Completed="OnFirstCompleted" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout x:Name="SecondInputSection" Grid.Column="1" IsVisible="False" Spacing="6">
+                                <Label Text="{loc:Translate Trigonometry.SecondGiven}" Style="{StaticResource SolverSectionTitleStyle}" />
+                                <Border Style="{StaticResource TrigPickerFrame}">
+                                    <Picker x:Name="SecondGivenPicker" Style="{StaticResource TrigPicker}" SelectedIndexChanged="OnSelectionChanged"
+                                        SemanticProperties.Description="{loc:Translate Trigonometry.SecondGiven}" />
+                                </Border>
+                                <Label x:Name="SecondInputLabel" Style="{StaticResource SolverSectionTitleStyle}" />
+                                <Border Style="{StaticResource SolverInputBorderStyle}">
+                                    <Entry x:Name="SecondInput" Style="{StaticResource TrigEntry}" ReturnType="Done"
+                                        TextChanged="OnInputChanged" Completed="OnCalculateClicked" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Grid x:Name="FunctionKeys" ColumnDefinitions="*,*,*,*" ColumnSpacing="6" IsVisible="False">
+                            <Button Text="sin" Style="{StaticResource SolverOutlinedActionStyle}" Clicked="OnInsertFunction" />
+                            <Button Grid.Column="1" Text="cos" Style="{StaticResource SolverOutlinedActionStyle}" Clicked="OnInsertFunction" />
+                            <Button Grid.Column="2" Text="tan" Style="{StaticResource SolverOutlinedActionStyle}" Clicked="OnInsertFunction" />
+                            <Button Grid.Column="3" Text="cot" Style="{StaticResource SolverOutlinedActionStyle}" Clicked="OnInsertFunction" />
+                        </Grid>
+                        <Label x:Name="ErrorLabel" IsVisible="False" TextColor="{DynamicResource ContentDangerTextColor}" LineBreakMode="WordWrap" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border x:Name="Results" IsVisible="False" controls:SolverWorkspace.StartsResult="True"
+                    Style="{StaticResource SolverCardStyle}" Stroke="{DynamicResource WallpaperPrimaryBorderBrush}">
+                    <VerticalStackLayout Spacing="{DynamicResource Density.Spacing}">
+                        <Label Text="{loc:Translate Trigonometry.Answer}" Style="{StaticResource SolverSectionTitleStyle}"
+                            HorizontalTextAlignment="Center" SemanticProperties.HeadingLevel="Level2" />
+                        <VerticalStackLayout x:Name="AnswerLines" Spacing="6" />
+                        <Label x:Name="ApproximationNote" Text="{loc:Translate Trigonometry.ApproximationNote}"
+                            Style="{StaticResource SolverSupportingTextStyle}" HorizontalTextAlignment="Center" />
+                        <Border Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                            BackgroundColor="{DynamicResource WallpaperPrimarySoftColor}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="{loc:Translate Trigonometry.Work}" Style="{StaticResource SolverSectionTitleStyle}"
+                                    SemanticProperties.HeadingLevel="Level2" />
+                                <VerticalStackLayout x:Name="WorkLines" Spacing="8" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+        <Border Grid.Row="2" Style="{StaticResource SolverActionBarStyle}">
+            <Grid ColumnDefinitions="*,*" Style="{StaticResource SolverFooterActionButtonsStyle}">
+                <Button controls:ActionIcon.Key="Actions.Calculate" Text="{loc:Translate Actions.Calculate, ActionIcons=True}"
+                    Style="{StaticResource SolverPrimaryActionStyle}" Clicked="OnCalculateClicked" />
+                <Button Grid.Column="1" controls:ActionIcon.Key="Actions.Clear" Text="{loc:Translate Actions.Clear, ActionIcons=True}"
+                    Style="{StaticResource SolverSecondaryActionStyle}" Clicked="OnClearClicked" />
+            </Grid>
+        </Border>
+    </Grid>
+</base:LocalizedSolverView>

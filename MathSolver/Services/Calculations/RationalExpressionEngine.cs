@@ -1,3 +1,4 @@
+using MathSolver.Numerics;
 using MathSolver.Models;
 using System.Globalization;
 using System.Numerics;
@@ -25,26 +26,47 @@ public sealed class RationalExpressionEngine
     public RationalExpressionResult EvaluateComposite(string? text) =>
         EvaluateCore(text, preferDecimalNotation: true, allowMathTemplates: true, includeWorkedSteps: true, composite: true);
 
+    internal bool TryEvaluateTrigonometry(string? text, out RationalExpressionResult? result, out RationalExpressionError error)
+    {
+        result = ReadCore(text, preferDecimalNotation: true, allowMathTemplates: true, includeWorkedSteps: true,
+            composite: true, requireFractionOperand: false, trigonometry: true, out error);
+        return result is not null;
+    }
+
     internal RationalExpressionResult EvaluateFractionExpression(string? text) =>
         EvaluateCore(text, preferDecimalNotation: true, allowMathTemplates: true, includeWorkedSteps: true,
             composite: false, requireFractionOperand: true);
 
     private static RationalExpressionResult EvaluateCore(string? text, bool preferDecimalNotation, bool allowMathTemplates,
-        bool includeWorkedSteps, bool composite, bool requireFractionOperand = false)
+        bool includeWorkedSteps, bool composite, bool requireFractionOperand = false) =>
+        ReadCore(text, preferDecimalNotation, allowMathTemplates, includeWorkedSteps, composite, requireFractionOperand,
+            trigonometry: false, out var error) ?? throw new RationalExpressionException(error);
+
+    private static RationalExpressionResult? ReadCore(string? text, bool preferDecimalNotation, bool allowMathTemplates,
+        bool includeWorkedSteps, bool composite, bool requireFractionOperand, bool trigonometry, out RationalExpressionError error)
     {
-        if (string.IsNullOrWhiteSpace(text)) throw new RationalExpressionException(RationalExpressionError.Empty);
-        if (text.Length > MaximumLength) throw new RationalExpressionException(RationalExpressionError.TooLong);
+        error = RationalExpressionError.Empty;
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        error = RationalExpressionError.TooLong;
+        if (text.Length > MaximumLength) return null;
         var steps = new List<string>();
         List<WorkedOperation>? workedSteps = includeWorkedSteps ? [] : null;
         var parser = new Parser(text, preferDecimalNotation: preferDecimalNotation, steps: steps,
-            allowMathTemplates: allowMathTemplates, workedSteps: workedSteps, composite: composite);
+            allowMathTemplates: allowMathTemplates, workedSteps: workedSteps, composite: composite, trigonometry: trigonometry);
         if (!parser.TryReadExpression(out var value) || !parser.AtEnd)
-            throw new RationalExpressionException(parser.Error);
+        {
+            error = parser.Error;
+            return null;
+        }
         if (requireFractionOperand && !parser.HasFractionOperand)
-            throw new RationalExpressionException(RationalExpressionError.MissingFractionOperand);
+        {
+            error = RationalExpressionError.MissingFractionOperand;
+            return null;
+        }
         return new(FormatForDisplay(text), value, parser.HasOperation, steps.AsReadOnly())
         {
             IsApproximate = parser.IsApproximate,
+            ExactDisplay = workedSteps?.Count == 1 ? parser.TrigonometrySymbol : null,
             // Order independent operations by priority, keeping each derivation together.
             WorkedSteps = workedSteps is null ? [] : Array.AsReadOnly(workedSteps
                 .OrderByDescending(entry => entry.Depth)
@@ -229,7 +251,7 @@ public sealed class RationalExpressionEngine
 
     private sealed class Parser(string text, bool trackStructure = false, bool fractionLiterals = true,
         bool preferDecimalNotation = false, List<string>? steps = null, bool allowMathTemplates = false,
-        List<WorkedOperation>? workedSteps = null, bool composite = false)
+        List<WorkedOperation>? workedSteps = null, bool composite = false, bool trigonometry = false)
     {
         private int _position;
         private int _depth;
@@ -247,6 +269,7 @@ public sealed class RationalExpressionEngine
         internal bool HasOperation { get; private set; }
         internal bool HasFractionOperand { get; private set; }
         internal bool IsApproximate { get; private set; }
+        internal string? TrigonometrySymbol { get; private set; }
         internal string Structure { get; private set; } = string.Empty;
 
         internal bool AtEnd
@@ -302,10 +325,11 @@ public sealed class RationalExpressionEngine
             while (true)
             {
                 SkipSpaces();
-                if (_position == text.Length || !IsTermOperator(text[_position]))
+                bool implicitProduct = trigonometry && TrigFunctionAhead() is not null;
+                if (!implicitProduct && (_position == text.Length || !IsTermOperator(text[_position])))
                     return true;
 
-                char operation = text[_position++];
+                char operation = implicitProduct ? '×' : text[_position++];
                 bool divides = operation is '÷' or '/' or ':' or FractionBar;
                 string leftStructure = Structure;
                 bool leftIsApproximate = _valueIsApproximate;
@@ -342,7 +366,7 @@ public sealed class RationalExpressionEngine
         }
 
         private bool IsTermOperator(char symbol) => symbol is '×' or '*' or '·' or '÷' or '/' or ':' ||
-            (!composite && symbol is 'x' or 'X') || (allowMathTemplates && symbol == FractionBar);
+            ((!composite || trigonometry) && symbol is 'x' or 'X') || (allowMathTemplates && symbol == FractionBar);
 
         private void RecordBinary(char operation, Value left, Value right, Value result, bool leftIsApproximate)
         {
@@ -370,8 +394,9 @@ public sealed class RationalExpressionEngine
             workedSteps.Add(new(_depth, precedence, derivation));
         }
 
-        private static string DisplayValue(Value value, bool approximate) =>
-            approximate ? FormatApproximation(value) : value.ToString();
+        private string DisplayValue(Value value, bool approximate) =>
+            !approximate ? value.ToString()
+                : trigonometry ? TrigonometryDecimalMath.FormatApproximation(value) : FormatApproximation(value);
 
         private void RecordComputedValue(RationalExpressionStepKind kind, string expression, Value value, int precedence = 3)
         {
@@ -417,6 +442,7 @@ public sealed class RationalExpressionEngine
             }
 
             if (!TryReadPrimary(negative && !composite, allowLiteralFraction, out value)) return false;
+            if (trigonometry) ReadDegreeSymbol();
             if (negative && !composite)
             {
                 value = new Value(-value.Numerator, value.Denominator);
@@ -443,7 +469,11 @@ public sealed class RationalExpressionEngine
             value = default;
             _valueIsApproximate = false;
             bool isNumber = false;
-            if (allowMathTemplates && _position < text.Length && text[_position] is '√' or '∛')
+            if (trigonometry && TrigFunctionAhead() is { } function)
+            {
+                if (!TryReadTrigonometry(function, out value)) return false;
+            }
+            else if (allowMathTemplates && _position < text.Length && text[_position] is '√' or '∛')
             {
                 if (!TryReadRoot(out value)) return false;
             }
@@ -512,6 +542,66 @@ public sealed class RationalExpressionEngine
             return true;
         }
 
+        private TrigFunction? TrigFunctionAhead()
+        {
+            var tail = text.AsSpan(_position);
+            if (tail.StartsWith("sin", StringComparison.OrdinalIgnoreCase)) return TrigFunction.Sin;
+            if (tail.StartsWith("cos", StringComparison.OrdinalIgnoreCase)) return TrigFunction.Cos;
+            if (tail.StartsWith("tan", StringComparison.OrdinalIgnoreCase)) return TrigFunction.Tan;
+            if (tail.StartsWith("cot", StringComparison.OrdinalIgnoreCase)) return TrigFunction.Cot;
+            return null;
+        }
+
+        private void ReadDegreeSymbol()
+        {
+            SkipSpaces();
+            if (_position < text.Length && text[_position] == '°') _position++;
+        }
+
+        private bool TryReadTrigonometry(TrigFunction function, out Value value)
+        {
+            value = default;
+            _position += 3;
+            SkipSpaces();
+            Value degrees;
+            if (_position < text.Length && text[_position] == '(')
+            {
+                if (!TryReadRootArgument('(', ')', out degrees)) return false;
+            }
+            else
+            {
+                if (!TryReadNumber(out degrees)) return false;
+            }
+
+            if (!Grade9Trigonometry.IsAcute(degrees))
+            {
+                Error = RationalExpressionError.AcuteAngleRequired;
+                return false;
+            }
+            bool angleIsApproximate = _valueIsApproximate;
+            if (!Grade9Trigonometry.TryGetRatio(function, degrees, angleIsApproximate, out var ratio))
+            {
+                Error = RationalExpressionError.TooLarge;
+                return false;
+            }
+
+            if (ratio.Rational is { } rational) value = rational;
+            else if (!TryStoreDecimalApproximation(ratio.Number, out value)) return false;
+
+            HasOperation = true;
+            string input = $"{function.ToString().ToLowerInvariant()}({DisplayValue(degrees, angleIsApproximate)}°)";
+            if (ratio.Exact is { } exact)
+            {
+                TrigonometrySymbol = ratio.Rational is null ? exact : null;
+                string line = $"{input} = {exact}";
+                steps?.Add(line);
+                workedSteps?.Add(new(_depth, 4, new[] { new RationalExpressionStep(RationalExpressionStepKind.Trigonometry, new[] { line }) }));
+            }
+            else
+                RecordComputedValue(RationalExpressionStepKind.Trigonometry, input, value, 4);
+            return true;
+        }
+
         private bool HasPowerAhead()
         {
             SkipSpaces();
@@ -575,7 +665,7 @@ public sealed class RationalExpressionEngine
             return true;
         }
 
-        private static string FormatPowerOperand(Value operand, bool approximate)
+        private string FormatPowerOperand(Value operand, bool approximate)
         {
             string displayed = DisplayValue(operand, approximate);
             return operand.Numerator.Sign < 0 || (!approximate && !operand.Denominator.IsOne)
@@ -625,6 +715,8 @@ public sealed class RationalExpressionEngine
                     return TryRaiseInteger(root, exponent.Numerator, out value);
             }
 
+            if (trigonometry) return TryRaiseDecimal(basis, exponent, sign, out value);
+
             double power = exponent.Numerator.Sign * Math.Pow(10, Log10Magnitude(exponent));
             return TryCreateApproximation(sign, Log10Magnitude(basis) * power, out value);
         }
@@ -650,6 +742,37 @@ public sealed class RationalExpressionEngine
         private static double Log10Magnitude(Value value) =>
             BigInteger.Log10(BigInteger.Abs(value.Numerator)) - BigInteger.Log10(value.Denominator);
 
+        private bool TryRaiseDecimal(Value basis, Value exponent, int sign, out Value value)
+        {
+            try
+            {
+                Value magnitude = new(BigInteger.Abs(basis.Numerator), basis.Denominator);
+                decimal number = exponent == new Value(1, 2)
+                    ? TrigonometryDecimalMath.Sqrt(magnitude)
+                    : TrigonometryDecimalMath.Pow(magnitude, exponent);
+                return TryStoreDecimalApproximation(sign * number, out value);
+            }
+            catch (OverflowException)
+            {
+                value = default;
+                Error = RationalExpressionError.TooLarge;
+                return false;
+            }
+        }
+
+        private bool TryStoreDecimalApproximation(decimal number, out Value value)
+        {
+            value = default;
+            if (number == 0m)
+            {
+                Error = RationalExpressionError.TooLarge;
+                return false;
+            }
+            IsApproximate = _valueIsApproximate = true;
+            value = TrigonometryDecimalMath.ToFraction(number);
+            return CheckSize(value);
+        }
+
         private bool TryCreateApproximation(int sign, double logarithm, out Value value)
         {
             value = default;
@@ -664,8 +787,8 @@ public sealed class RationalExpressionEngine
             long digits = (long)Math.Round(Math.Pow(10, logarithm - exponent) * 100_000_000_000_000d);
             int scale = exponent - 14;
             value = scale >= 0
-                ? new Value(sign * digits * BigInteger.Pow(10, scale), BigInteger.One)
-                : new Value(sign * digits, BigInteger.Pow(10, -scale));
+                ? new Value(sign * digits * SmallDecimalPowers.Get(scale), BigInteger.One)
+                : new Value(sign * digits, SmallDecimalPowers.Get(-scale));
             return CheckSize(value);
         }
 
@@ -744,7 +867,10 @@ public sealed class RationalExpressionEngine
             }
 
             bool exactRoot = TryExactRoot(operand, degree, out value);
-            if (!exactRoot && !TryCreateApproximation(negative ? -1 : 1, Log10Magnitude(operand) / degree, out value))
+            int sign = negative ? -1 : 1;
+            if (!exactRoot && !(trigonometry
+                ? TryRaiseDecimal(operand, new Value(1, degree), sign, out value)
+                : TryCreateApproximation(sign, Log10Magnitude(operand) / degree, out value)))
                 return false;
 
             string radical = degree switch { 2 => "√", 3 => "∛", _ => $"√[{degree}]" };
@@ -838,7 +964,7 @@ public sealed class RationalExpressionEngine
                     CultureInfo.InvariantCulture, out BigInteger decimalDigits))
                 return false;
 
-            value = new Value(decimalDigits, BigInteger.Pow(10, groups[1].Length));
+            value = new Value(decimalDigits, SmallDecimalPowers.Get(groups[1].Length));
             if (trackStructure)
                 Structure = $"n({value.Numerator.ToString(CultureInfo.InvariantCulture)}/{value.Denominator.ToString(CultureInfo.InvariantCulture)})";
             return true;

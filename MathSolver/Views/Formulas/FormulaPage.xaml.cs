@@ -224,6 +224,8 @@ public partial class FormulaPage : ContentPage
 
         ResetTransitionTransform(
             AlgebraicIdentitiesContent);
+        ResetTransitionTransform(
+            TrigonometryContent);
 
         ResetTransitionTransform(
             FormulaSubTabAnimationHost);
@@ -264,6 +266,7 @@ public partial class FormulaPage : ContentPage
             _selectedSubTab ==
             FormulaSubTab.Geometry;
         AlgebraicIdentitiesContent.IsVisible = _selectedSubTab == FormulaSubTab.AlgebraicIdentities;
+        TrigonometryContent.IsVisible = _selectedSubTab == FormulaSubTab.Trigonometry;
 
         ResetTransitionTransform(
             FormulaSubTabAnimationHost);
@@ -798,6 +801,9 @@ public partial class FormulaPage : ContentPage
     private async void OnAlgebraicIdentitiesTabClicked(object? sender, EventArgs e) =>
         await SwitchFormulaSubTabAsync(FormulaSubTab.AlgebraicIdentities);
 
+    private async void OnTrigonometryTabClicked(object? sender, EventArgs e) =>
+        await SwitchFormulaSubTabAsync(FormulaSubTab.Trigonometry);
+
     private async Task SwitchFormulaSubTabAsync(
         FormulaSubTab selectedTab)
     {
@@ -951,6 +957,7 @@ public partial class FormulaPage : ContentPage
             selectedTab ==
             FormulaSubTab.Geometry;
         AlgebraicIdentitiesContent.IsVisible = selectedTab == FormulaSubTab.AlgebraicIdentities;
+        TrigonometryContent.IsVisible = selectedTab == FormulaSubTab.Trigonometry;
 
         ResetTransitionTransform(
             UnknownComponentContent);
@@ -971,6 +978,8 @@ public partial class FormulaPage : ContentPage
             GeometryContent);
         ResetTransitionTransform(
             AlgebraicIdentitiesContent);
+        ResetTransitionTransform(
+            TrigonometryContent);
 
         UpdateSubTabButtonStyles();
 
@@ -1041,6 +1050,7 @@ public partial class FormulaPage : ContentPage
             case FormulaSubTab.Average: AverageFormulaHost.EnsureContent(); break;
             case FormulaSubTab.Measurement: MeasurementFormulaHost.EnsureContent(); break;
             case FormulaSubTab.AlgebraicIdentities: AlgebraicIdentitiesContent.EnsureContent(); break;
+            case FormulaSubTab.Trigonometry: TrigonometryContent.EnsureContent(); break;
         }
     }
 
@@ -1068,6 +1078,8 @@ public partial class FormulaPage : ContentPage
                 GeometryContent,
             FormulaSubTab.AlgebraicIdentities =>
                 AlgebraicIdentitiesContent,
+            FormulaSubTab.Trigonometry =>
+                TrigonometryContent,
 
             _ =>
                 UnknownComponentContent
@@ -1101,7 +1113,8 @@ public partial class FormulaPage : ContentPage
             AverageTabButton,
             MeasurementTabButton,
             GeometryTabButton,
-            AlgebraicIdentitiesTabButton);
+            AlgebraicIdentitiesTabButton,
+            TrigonometryTabButton);
 #endif
     }
 
@@ -1702,6 +1715,7 @@ public partial class FormulaPage : ContentPage
         Average,
         Measurement,
         Geometry,
-        AlgebraicIdentities
+        AlgebraicIdentities,
+        Trigonometry
     }
 }

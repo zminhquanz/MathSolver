@@ -279,6 +279,7 @@ public sealed class FractionMathEditor : ContentView
         var entry = new Entry
         {
             Text = text,
+            BackgroundColor = Colors.Transparent,
             FontSize = 18,
             MinimumWidthRequest = 0,
             HorizontalTextAlignment = isFractionSlot ? TextAlignment.Center : TextAlignment.Start,
@@ -290,7 +291,6 @@ public sealed class FractionMathEditor : ContentView
         if (isFractionSlot)
             entry.MinimumHeightRequest = 24;
         entry.SetDynamicResource(Entry.TextColorProperty, "WallpaperTextPrimaryColor");
-        entry.SetDynamicResource(BackgroundColorProperty, "WallpaperInputBackgroundColor");
         if (role is not null)
         {
             entry.Placeholder = "□";
@@ -304,6 +304,9 @@ public sealed class FractionMathEditor : ContentView
         {
             VerticalOptions = LayoutOptions.Center
         };
+        // Changing the native WinUI TextBox background during wallpaper resource
+        // propagation can fail. Apply the tint to the field's layout instead.
+        display.SetDynamicResource(BackgroundColorProperty, "WallpaperInputBackgroundColor");
         var field = new Field(group, entry, display);
         group.Parts.Insert(index, field);
         SizeField(field);

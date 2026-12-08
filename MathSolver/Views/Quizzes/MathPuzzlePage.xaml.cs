@@ -143,6 +143,7 @@ public partial class MathPuzzlePage : ContentPage
         RefreshPendingQuizCulture();
         RefreshStatefulButtonTheme();
         BeginMainTabTransitionIfPending();
+        RefreshQuizPlayer();
 
         if (_currentQuestion is null)
             GenerateAlgorithmQuestion();
@@ -1696,7 +1697,8 @@ public partial class MathPuzzlePage : ContentPage
                 problemRequest, _selectedMode, curriculumContext, AppLanguageManager.CurrentLanguage,
                 problemRequest.Kind == QuizProblemKind.Arithmetic ? learning : CurrentLearningProfile, GetPracticeFormat(problemRequest.Kind),
                 _fractionWordProblems && GetSelectedFixedProblemRequest()?.Kind == QuizProblemKind.Fraction);
-            TryPublishGeneratedQuestion(version, generatedQuestion, problemRequest, questionNumberOnSuccess);
+            TryPublishGeneratedQuestion(version, generatedQuestion, problemRequest, questionNumberOnSuccess,
+                curriculumContext.StarCount);
         }
         catch (InvalidOperationException)
         {
@@ -1739,13 +1741,16 @@ public partial class MathPuzzlePage : ContentPage
     }
 
     private bool TryPublishGeneratedQuestion(int version, ArithmeticQuizQuestion question,
-        QuizProblemRequest request, int? questionNumber)
+        QuizProblemRequest request, int? questionNumber, int stars)
     {
         if (version != _questionGenerationVersion || !_practicePageVisible) return false;
         // Commit the new question atomically after acceptance. A canceled visit
         // retains the previous question, its request, grading state and draft.
         _currentQuestion = question;
         _activeProblemRequest = request;
+        _playerQuestionId = Guid.NewGuid();
+        _playerQuestionStars = stars;
+        ClearAchievementNotice();
         _questionAnswered = false;
         _lastAnswerWasCorrect = null;
         CommitGeneratedQuestionNumber(questionNumber);
@@ -2529,6 +2534,7 @@ public partial class MathPuzzlePage : ContentPage
         UpdateLearningGuide();
         UpdateRegenerateQuestionButtonState();
         UpdateScoreLabels();
+        RecordPlayerAnswer(_currentQuestion, isCorrect);
         string feedback = FeedbackFractionView.IsVisible ? FeedbackFractionView.Expression : FeedbackLabel.Text;
         SemanticScreenReader.Default.Announce(AccessibleMathText.Format(feedback, AppLanguageManager.CurrentLanguage));
     }

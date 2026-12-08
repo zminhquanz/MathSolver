@@ -1,3 +1,4 @@
+using MathSolver.Numerics;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using MathSolver.Models;
@@ -255,7 +256,7 @@ internal static class AlgebraicIdentityExpressionParser
             }
             HasDecimalLiteral |= real;
             // Validate the signed literal but let ReadUnary apply its sign after exponentiation.
-            return new IdentityExpression.Constant(new ReducedFraction(BigInteger.Abs(numerator), BigInteger.Pow(10, scale)));
+            return new IdentityExpression.Constant(new ReducedFraction(BigInteger.Abs(numerator), SmallDecimalPowers.Get(scale)));
         }
 
         private char Peek()

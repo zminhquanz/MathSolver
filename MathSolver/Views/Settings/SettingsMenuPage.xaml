@@ -261,6 +261,22 @@
                             </Grid>
                         </Border>
 
+                        <Border Style="{StaticResource ThemeMenuRowStyle}">
+                            <Grid ColumnDefinitions="34,*,Auto" ColumnSpacing="10">
+                                <controls:ThemedSvgPathIcon Data="{x:Static controls:PlayerBadgeIconPaths.Player}"
+                                    WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center"
+                                    AutomationProperties.IsInAccessibleTree="False" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                                    <Label Text="{localization:Translate PlayerProgress.Title}" Style="{StaticResource ThemeMenuTitleStyle}" />
+                                    <Label Text="{localization:Translate PlayerProgress.MenuHint}" Style="{StaticResource ThemeMenuSummaryStyle}" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="2" Text="&#x203A;" Style="{StaticResource ThemeMenuChevronStyle}" />
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnPlayerProfilesTapped" />
+                                </Grid.GestureRecognizers>
+                            </Grid>
+                        </Border>
+
                         <!-- Hardware and performance -->
                         <Border Style="{StaticResource ThemeMenuRowStyle}">
                             <Grid ColumnDefinitions="34,*,Auto" ColumnSpacing="10">

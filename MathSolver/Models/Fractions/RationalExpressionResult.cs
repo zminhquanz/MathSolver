@@ -11,7 +11,8 @@ public enum RationalExpressionError
     NonRealRoot,
     InvalidExponent,
     UndefinedPower,
-    MissingFractionOperand
+    MissingFractionOperand,
+    AcuteAngleRequired
 }
 
 public sealed class RationalExpressionException(RationalExpressionError error) : FormatException(error.ToString())
@@ -22,7 +23,7 @@ public sealed class RationalExpressionException(RationalExpressionError error) :
 public enum RationalExpressionStepKind
 {
     Add, Subtract, Multiply, Divide, Simplify, Root, Power, Percent, ConvertMixed,
-    CommonDenominator, NormalizeDenominator, ComplexFraction, Negate
+    CommonDenominator, NormalizeDenominator, ComplexFraction, Negate, Trigonometry
 }
 
 public sealed record RationalExpressionStep(RationalExpressionStepKind Kind, IReadOnlyList<string> MathLines)
@@ -37,5 +38,6 @@ public sealed record RationalExpressionResult(
     IReadOnlyList<string> Steps)
 {
     public bool IsApproximate { get; init; }
+    internal string? ExactDisplay { get; init; }
     public IReadOnlyList<RationalExpressionStep> WorkedSteps { get; init; } = [];
 }

@@ -38,6 +38,10 @@ public sealed record RootCalculationResult(
 /// </summary>
 public sealed class PowerRootEngine
 {
+    // Set bit r if x^2 mod 64 or x^3 mod 63 can equal r.
+    private const ulong SquareResiduesMod64 = 0x0202_0212_0203_0213UL;
+    private const ulong CubeResiduesMod63 = 0x4080_0018_1800_0103UL;
+
     // Starting with .NET 9, BigInteger is capped at Int32.MaxValue bits.
     // A value 2^k has k + 1 significant bits, so k must be <=
     // Int32.MaxValue - 1 if we want to materialize it as BigInteger.
@@ -430,6 +434,29 @@ public sealed class PowerRootEngine
             return false;
         }
 
+        bool possibleResidue = degree switch
+        {
+            2 => ((SquareResiduesMod64 >> (int)(uint.CreateTruncating(magnitude) & 63)) & 1) != 0,
+            3 => ((CubeResiduesMod63 >> (int)(magnitude % 63)) & 1) != 0,
+            _ => true
+        };
+        if (!possibleResidue)
+        {
+            return false;
+        }
+
+        if (degree == 2)
+        {
+            BigInteger candidate = FloorSquareRoot(magnitude, bitLength);
+            if (candidate * candidate != magnitude)
+            {
+                return false;
+            }
+
+            root = candidate;
+            return true;
+        }
+
         int boundedDegree = checked((int)degree);
 
         int upperRootBitCount =
@@ -462,5 +489,21 @@ public sealed class PowerRootEngine
         }
 
         return false;
+    }
+
+    private static BigInteger FloorSquareRoot(BigInteger magnitude, long bitLength)
+    {
+        // Start above the root. Integer Newton steps decrease until they reach its floor.
+        BigInteger estimate = BigInteger.One << checked((int)((bitLength + 1) / 2));
+        while (true)
+        {
+            BigInteger next = (estimate + magnitude / estimate) >> 1;
+            if (next >= estimate)
+            {
+                return estimate;
+            }
+
+            estimate = next;
+        }
     }
 }

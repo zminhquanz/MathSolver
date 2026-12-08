@@ -21,8 +21,12 @@ public static class MathNavigationCatalog
         "Formula.Tabs.Proportion" => "\ue909",
         "Formula.Tabs.Motion" => "\ue90a",
         "Formula.Tabs.Measurement" => "\ue90b",
-        "Calculation.Tabs.CompositeExpression" => "\ue920",
+        "Calculation.Tabs.CompositeExpression" or "Trigonometry.Mode.Expression" => "\ue920",
         "Calculation.Tabs.AlgebraicIdentities" or "Formula.Tabs.AlgebraicIdentities" => "\ue921",
+        "Calculation.Tabs.Trigonometry" or "Formula.Tabs.Trigonometry" or "Trigonometry.Mode.Triangle" => "\ue922",
+        "AlgebraicIdentitySolver.Mode.Expansion" => "\ue923",
+        "Trigonometry.Mode.Angle" => "\ue924",
+        "Trigonometry.Mode.Ratio" => "\ue925",
         _ => null
     };
 

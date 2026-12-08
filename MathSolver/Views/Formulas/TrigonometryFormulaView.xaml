@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView x:Class="MathSolver.Views.TrigonometryFormulaView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:MathSolver.Controls"
+    xmlns:loc="clr-namespace:MathSolver.MarkupExtensions"
+    BackgroundColor="Transparent">
+    <Grid RowDefinitions="Auto,*">
+        <VerticalStackLayout Style="{StaticResource SolverFixedHeaderStyle}">
+            <VerticalStackLayout Style="{StaticResource SolverHeroStyle}">
+                <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                    <controls:EmojiLabel Text="📐" Style="{StaticResource SolverHeroSymbolStyle}" VerticalOptions="Center"
+                        AutomationProperties.IsInAccessibleTree="False" />
+                    <Label Text="{loc:Translate Formula.Tabs.Trigonometry}" VerticalOptions="Center"
+                        Style="{StaticResource SolverHeroTitleStyle}" SemanticProperties.HeadingLevel="Level1" />
+                </HorizontalStackLayout>
+                <Label Text="{loc:Translate Trigonometry.Formula.Subtitle}" Style="{StaticResource SolverHeroSubtitleStyle}"
+                    HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout x:Name="FormulaContent" Style="{StaticResource SolverScrollableContentStyle}" Spacing="12">
+                <Grid x:Name="FormulaCards" ColumnDefinitions="*" RowDefinitions="Auto,Auto,Auto,Auto"
+                    ColumnSpacing="12" RowSpacing="12" controls:AdaptiveColumns.MinimumColumnWidth="330" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentView>

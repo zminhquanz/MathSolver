@@ -21,6 +21,7 @@ public partial class FormulaPage
         FormulaSubTab.Measurement => MeasurementTabButton,
         FormulaSubTab.Geometry => GeometryTabButton,
         FormulaSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabButton,
+        FormulaSubTab.Trigonometry => TrigonometryTabButton,
         _ => UnknownComponentTabButton
     };
 

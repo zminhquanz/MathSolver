@@ -1,3 +1,4 @@
+using MathSolver.Numerics;
 using System.Globalization;
 using System.Numerics;
 
@@ -51,9 +52,9 @@ internal static class AlgebraicIdentitySolver
 
         // Use a common scale so addition and multiplication remain exact, including long decimals.
         int places = Math.Max(aPlaces, bPlaces);
-        BigInteger scale = BigInteger.Pow(10, places);
-        BigInteger scaledA = aDigits * BigInteger.Pow(10, places - aPlaces);
-        BigInteger scaledB = bDigits * BigInteger.Pow(10, places - bPlaces);
+        BigInteger scale = SmallDecimalPowers.Get(places);
+        BigInteger scaledA = aDigits * SmallDecimalPowers.Get(places - aPlaces);
+        BigInteger scaledB = bDigits * SmallDecimalPowers.Get(places - bPlaces);
         solutions = Solve(scaledA, scaledB, scale, realA || realB, culture.NumberFormat.NumberDecimalSeparator);
         error = AlgebraicIdentityInputError.None;
         return true;

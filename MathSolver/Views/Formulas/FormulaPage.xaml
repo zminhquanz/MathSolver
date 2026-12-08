@@ -39,7 +39,7 @@
             <controls:MouseDragScrollView x:Name="FormulaSubTabScrollView" IsTabLayoutEnabled="True" UseUniformSizedTabs="True" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" VerticalScrollBarVisibility="Never" SizeChanged="OnFormulaSubTabGridSizeChanged">
             <Grid
                 x:Name="FormulaSubTabGrid"
-                ColumnDefinitions="*,*,*,*,*,*,*"
+                ColumnDefinitions="*,*,*,*,*,*,*,*"
                 RowDefinitions="Auto"
                 ColumnSpacing="8"
                 RowSpacing="6" Padding="3,2">
@@ -136,6 +136,18 @@
                     BorderWidth="1"
                     TextColor="{DynamicResource WallpaperTextSecondaryColor}"
                     Clicked="OnAlgebraicIdentitiesTabClicked" />
+
+                <Button
+                    x:Name="TrigonometryTabButton"
+                    Grid.Column="7"
+                    Text="{localization:Translate Formula.Tabs.Trigonometry}"
+                    controls:MathNavigationIcon.Key="Formula.Tabs.Trigonometry"
+                    Style="{StaticResource SolverSubTabButtonStyle}"
+                    BackgroundColor="{DynamicResource WallpaperSurfaceAltColor}"
+                    BorderColor="{DynamicResource WallpaperBorderColor}"
+                    BorderWidth="1"
+                    TextColor="{DynamicResource WallpaperTextSecondaryColor}"
+                    Clicked="OnTrigonometryTabClicked" />
 
             </Grid>
             </controls:MouseDragScrollView>
@@ -672,6 +684,9 @@
                 x:Name="AlgebraicIdentitiesContent"
                 IsVisible="False"
                 ContentTemplate="{DataTemplate views:AlgebraicIdentitiesView}" />
+
+            <controls:LazyContentView x:Name="TrigonometryContent" IsVisible="False"
+                ContentTemplate="{DataTemplate views:TrigonometryFormulaView}" />
 
             <!-- TAB: HÌNH HỌC -->
             <Grid

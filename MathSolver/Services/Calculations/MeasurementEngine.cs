@@ -1,3 +1,4 @@
+using MathSolver.Numerics;
 using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
@@ -103,7 +104,7 @@ public static class MeasurementEngine
         BigInteger coefficient = ((BigInteger)(uint)bits[2] << 64)
             | ((BigInteger)(uint)bits[1] << 32) | (uint)bits[0];
         if (bits[3] < 0) coefficient = -coefficient;
-        return (coefficient, BigInteger.Pow(10, (bits[3] >> 16) & 0xFF));
+        return (coefficient, SmallDecimalPowers.Get((bits[3] >> 16) & 0xFF));
     }
 
     private static decimal Scale(decimal value, decimal numerator, decimal denominator)
@@ -131,7 +132,7 @@ public static class MeasurementEngine
         if (top > MaximumDecimalCoefficient * bottom) throw new OverflowException();
         for (int scale = 28; scale >= 0; scale--)
         {
-            BigInteger coefficient = BigInteger.DivRem(top * BigInteger.Pow(10, scale), bottom, out var remainder);
+            BigInteger coefficient = BigInteger.DivRem(top * SmallDecimalPowers.Get(scale), bottom, out var remainder);
             int midpoint = (remainder * 2).CompareTo(bottom);
             if (midpoint > 0 || midpoint == 0 && !coefficient.IsEven) coefficient++;
             if (coefficient > MaximumDecimalCoefficient) continue;
@@ -395,8 +396,8 @@ public static class MeasurementEngine
         // digits. Accept only inputs that the decimal value represents exactly.
         var digits = BigInteger.Parse(mantissa.Replace(".", "").TrimStart('+', '-'), CultureInfo.InvariantCulture);
         var actual = DecimalParts(parsed);
-        BigInteger top = digits * BigInteger.Pow(10, (int)Math.Max(0, -places));
-        BigInteger bottom = BigInteger.Pow(10, (int)Math.Max(0, places));
+        BigInteger top = digits * SmallDecimalPowers.Get((int)Math.Max(0, -places));
+        BigInteger bottom = SmallDecimalPowers.Get((int)Math.Max(0, places));
         if (top * actual.Denominator != BigInteger.Abs(actual.Numerator) * bottom) return false;
         value = parsed;
         return true;

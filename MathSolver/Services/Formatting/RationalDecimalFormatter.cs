@@ -1,3 +1,4 @@
+using MathSolver.Numerics;
 using System.Globalization;
 using System.Numerics;
 
@@ -125,9 +126,7 @@ internal static class RationalDecimalFormatter
         }
 
         BigInteger scale =
-            BigInteger.Pow(
-                10,
-                decimalPlaces);
+            SmallDecimalPowers.Get(decimalPlaces);
 
         BigInteger integerPart =
             BigInteger.DivRem(
@@ -191,9 +190,7 @@ internal static class RationalDecimalFormatter
         }
 
         BigInteger scale =
-            BigInteger.Pow(
-                10,
-                maxDecimalPlaces);
+            SmallDecimalPowers.Get(maxDecimalPlaces);
 
         BigInteger scaledValue =
             BigInteger.DivRem(

@@ -131,7 +131,7 @@ public partial class CalculationPage : ContentPage
         _androidSubTabSwipe = new AndroidSubTabSwipeNavigator(
             CalculationSubTabContentHost,
             () => (int)_selectedSubTab,
-            (int)CalculationSubTab.Matrix,
+            CalculationTypeKeys.Length - 1,
             index => SwitchSubTabAsync((CalculationSubTab)index));
 #endif
 
@@ -4071,6 +4071,9 @@ public partial class CalculationPage : ContentPage
     private async void OnAlgebraicIdentitiesTabClicked(object? sender, EventArgs e) =>
         await SwitchSubTabAsync(CalculationSubTab.AlgebraicIdentities);
 
+    private async void OnTrigonometryTabClicked(object? sender, EventArgs e) =>
+        await SwitchSubTabAsync(CalculationSubTab.Trigonometry);
+
     private void RefreshNumberDisplaysIfSettingChanged()
     {
         bool showFullNumbers =
@@ -4251,6 +4254,7 @@ public partial class CalculationPage : ContentPage
             GeometryTabButton,
             CompositeExpressionTabButton,
             AlgebraicIdentitiesTabButton,
+            TrigonometryTabButton,
             MatrixTabButton
         ];
 
@@ -4320,6 +4324,7 @@ public partial class CalculationPage : ContentPage
             CalculationSubTab.Geometry => GeometryTabContent,
             CalculationSubTab.CompositeExpression => CompositeExpressionTabContent,
             CalculationSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabContent,
+            CalculationSubTab.Trigonometry => TrigonometryTabContent,
             _ => BasicTabContent
         };
     }
@@ -4343,6 +4348,7 @@ public partial class CalculationPage : ContentPage
             CalculationSubTab.Geometry => GeometryTabButton,
             CalculationSubTab.CompositeExpression => CompositeExpressionTabButton,
             CalculationSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabButton,
+            CalculationSubTab.Trigonometry => TrigonometryTabButton,
             _ => BasicTabButton
         };
 #endif
@@ -4382,6 +4388,7 @@ public partial class CalculationPage : ContentPage
 
         CompositeExpressionTabContent.IsVisible = selectedTab == CalculationSubTab.CompositeExpression;
         AlgebraicIdentitiesTabContent.IsVisible = selectedTab == CalculationSubTab.AlgebraicIdentities;
+        TrigonometryTabContent.IsVisible = selectedTab == CalculationSubTab.Trigonometry;
 
         UpdateSubTabButtonStyles();
     }
@@ -4399,6 +4406,7 @@ public partial class CalculationPage : ContentPage
             case CalculationSubTab.Geometry: GeometrySolverHost.EnsureContent(); break;
             case CalculationSubTab.CompositeExpression: CompositeExpressionSolverHost.EnsureContent(); break;
             case CalculationSubTab.AlgebraicIdentities: AlgebraicIdentitiesSolverHost.EnsureContent(); break;
+            case CalculationSubTab.Trigonometry: TrigonometrySolverHost.EnsureContent(); break;
             case CalculationSubTab.PowerRoot:
                 if (PowerRootSolverView is null)
                 {
@@ -4431,6 +4439,7 @@ public partial class CalculationPage : ContentPage
                 CalculationSubTab.Geometry => GeometryTabButton,
                 CalculationSubTab.CompositeExpression => CompositeExpressionTabButton,
                 CalculationSubTab.AlgebraicIdentities => AlgebraicIdentitiesTabButton,
+                CalculationSubTab.Trigonometry => TrigonometryTabButton,
                 _ => BasicTabButton
             };
 
@@ -4446,6 +4455,7 @@ public partial class CalculationPage : ContentPage
             GeometryTabButton,
             CompositeExpressionTabButton,
             AlgebraicIdentitiesTabButton,
+            TrigonometryTabButton,
             MatrixTabButton);
 #endif
         RefreshCalculationNavigationCaption();
@@ -4702,6 +4712,7 @@ public enum CalculationSubTab
     Geometry,
     CompositeExpression,
     AlgebraicIdentities,
+    Trigonometry,
     Matrix
 }
 public enum LongDivisionDisplayMode

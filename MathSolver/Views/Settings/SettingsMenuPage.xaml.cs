@@ -820,6 +820,11 @@ public partial class SettingsMenuPage : ContentView
         await RequestNavigationAsync(nameof(DataManagementPage));
     }
 
+    private async void OnPlayerProfilesTapped(object? sender, TappedEventArgs e)
+    {
+        await RequestNavigationAsync(nameof(PlayerProfilesPage));
+    }
+
     private async void OnHardwarePerformanceTapped(
         object? sender,
         TappedEventArgs e)

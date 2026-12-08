@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 
 # Native Shell and Android PopupMenu obtain drawables through resource IDs.
 $native = @('calculate', 'quiz', 'function', 'grid_on',
-    'settings', 'database', 'benchmark', 'info', 'reset_settings')
+    'settings', 'database', 'benchmark', 'info', 'reset_settings', 'player_profile')
 $nativeSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($name in $native) { [void]$nativeSet.Add($name) }
 

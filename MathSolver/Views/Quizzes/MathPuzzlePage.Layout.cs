@@ -216,7 +216,8 @@ public partial class MathPuzzlePage
             actionsWidth = ((IView)ChangePracticeSettingsButton).Measure(double.PositiveInfinity, double.PositiveInfinity).Width
                 + ((IView)OpenAiQuestionBankButton).Measure(double.PositiveInfinity, double.PositiveInfinity).Width
                 + ((IView)ExportQuizPdfButton).Measure(double.PositiveInfinity, double.PositiveInfinity).Width
-                + PracticeSummaryActionsGrid.ColumnSpacing * 2;
+                + ((IView)PlayerProgressButton).Measure(double.PositiveInfinity, double.PositiveInfinity).Width
+                + PracticeSummaryActionsGrid.ColumnSpacing * 3;
         }
         catch (ObjectDisposedException)
         {

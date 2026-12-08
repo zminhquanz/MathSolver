@@ -125,6 +125,8 @@ public partial class AppShell : Shell
 
         Routing.RegisterRoute(nameof(AiQuestionBankPage), typeof(AiQuestionBankPage));
         Routing.RegisterRoute(nameof(DataManagementPage), typeof(DataManagementPage));
+        Routing.RegisterRoute(nameof(PlayerProfilesPage), typeof(PlayerProfilesPage));
+        Routing.RegisterRoute(nameof(QuizAchievementsPage), typeof(QuizAchievementsPage));
 
         // Chặn navigation ở cấp Shell trước khi native TabBar commit route.
         // IsEnabled trên ShellContent không đủ tin cậy trên WinUI: native tab
@@ -492,8 +494,16 @@ public partial class AppShell : Shell
         AddAndroidSettingsMenuItem(
             popup,
             anchorContext,
-            itemId: 5,
+            itemId: 6,
             order: 1,
+            title: LocalizationService.TranslateKey("PlayerProgress.Title"),
+            iconResource: Resource.Drawable.player_profile);
+
+        AddAndroidSettingsMenuItem(
+            popup,
+            anchorContext,
+            itemId: 5,
+            order: 2,
             title: LocalizationService.TranslateKey("DataManagement.Title"),
             iconResource: Resource.Drawable.database);
 
@@ -501,7 +511,7 @@ public partial class AppShell : Shell
             popup,
             anchorContext,
             itemId: 2,
-            order: 2,
+            order: 3,
             title: useEnglish ? "Hardware information" : "Thông tin phần cứng",
             iconResource: Resource.Drawable.hardware_chip);
 
@@ -509,7 +519,7 @@ public partial class AppShell : Shell
             popup,
             anchorContext,
             itemId: 3,
-            order: 3,
+            order: 4,
             title: useEnglish ? "About" : "Giới thiệu",
             iconResource: Resource.Drawable.info);
 
@@ -517,7 +527,7 @@ public partial class AppShell : Shell
             popup,
             anchorContext,
             itemId: 4,
-            order: 4,
+            order: 5,
             title: useEnglish ? "Reset settings" : "Đặt lại cài đặt",
             iconResource: Resource.Drawable.reset_settings);
 
@@ -600,6 +610,9 @@ public partial class AppShell : Shell
     {
         switch (e.Item?.ItemId)
         {
+            case 6:
+                await NavigateFromAndroidSettingsPopupAsync(nameof(PlayerProfilesPage));
+                break;
             case 5:
                 await NavigateFromAndroidSettingsPopupAsync(nameof(DataManagementPage));
                 break;
@@ -2047,11 +2060,14 @@ public partial class AppShell : Shell
         // AI authoring/review and PDF export share the settings/hardware chrome and Back
         // recovery, including hiding the floating Windows settings action.
         // Review/PDF are pushed as pages rather than through registered routes.
-        return Shell.Current?.CurrentPage is QuizPdfPage or AiQuestionReviewPage || location.Contains(
+        return Shell.Current?.CurrentPage is QuizPdfPage or AiQuestionReviewPage or QuizAchievementsPage || location.Contains(
                    nameof(AiQuestionBankPage),
                    StringComparison.OrdinalIgnoreCase) ||
                location.Contains(
                    nameof(DataManagementPage),
+                   StringComparison.OrdinalIgnoreCase) ||
+               location.Contains(
+                   nameof(PlayerProfilesPage),
                    StringComparison.OrdinalIgnoreCase) ||
                location.Contains(
                    nameof(SettingsPage),

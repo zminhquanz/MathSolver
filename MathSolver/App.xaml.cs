@@ -25,10 +25,8 @@ public partial class App : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
 #if ANDROID
-        // Android already shows the native MAUI splash screen configured by
-        // <MauiSplashScreen>. Go straight to AppShell so users do not see a
-        // second in-app SplashPage after the platform splash disappears.
-        var window = new Window(new AppShell())
+        // The native Android splash is followed by the player check.
+        var window = new Window(new PlayerProfilesPage(startup: true))
         {
             Title = "Math Solver"
         };
@@ -44,6 +42,7 @@ public partial class App : Application
         // Register before other teardown callbacks: the shared closing marker
         // stops button feedback and late layout callbacks before scoped services disappear.
         window.Destroying += (_, _) => InteractiveButtonAnimation.StopForWindow(window);
+        PlayerSession.Usage.Attach(window);
 
 #if !ANDROID
         bool windowDestroyed = false;
@@ -97,7 +96,7 @@ public partial class App : Application
             // Loaded may run more than once, or the window may close during
             // the splash delay. Never construct UI against disposed services.
             if (windowDestroyed || !ReferenceEquals(window.Page, splashPage)) return;
-            window.Page = new AppShell();
+            window.Page = new PlayerProfilesPage(startup: true);
         };
 #endif
 

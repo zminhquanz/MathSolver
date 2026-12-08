@@ -41,12 +41,12 @@
                     HorizontalOptions="Center">
 
                     <Border Style="{StaticResource SolverCardStyle}" Padding="12,6">
-                        <Grid x:Name="PracticeSummaryGrid" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                        <Grid x:Name="PracticeSummaryGrid" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
                               ColumnSpacing="10" RowSpacing="0" SizeChanged="OnPracticeLayoutSizeChanged">
                             <Label x:Name="PracticeSummaryLabel" FontSize="13" FontAttributes="Bold"
                                    VerticalOptions="Center" LineBreakMode="TailTruncation" MaxLines="1"
                                    TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
-                            <Grid x:Name="PracticeSummaryActionsGrid" Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto"
+                            <Grid x:Name="PracticeSummaryActionsGrid" Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto,Auto"
                                   RowDefinitions="Auto" ColumnSpacing="6" RowSpacing="6">
                                 <Grid>
                                     <Button x:Name="ChangePracticeSettingsButton"
@@ -82,9 +82,19 @@
                                         ToolTipProperties.Text="{localization:Translate QuizPdf.Title}"
                                         Style="{StaticResource PracticeToolbarButtonStyle}"
                                         Clicked="OnExportQuizPdfClicked" />
+                                <Grid Grid.Column="3">
+                                    <Button x:Name="PlayerProgressButton"
+                                            Text="{localization:Translate PlayerProgress.QuizAction}" Padding="32,4,10,4"
+                                            Style="{StaticResource PracticeToolbarButtonStyle}"
+                                            Clicked="OnPlayerProgressClicked" />
+                                    <controls:ThemedSvgPathIcon Data="{x:Static controls:PlayerBadgeIconPaths.Trophy}"
+                                            FollowWallpaperContrast="True" WidthRequest="16" HeightRequest="16" Margin="10,0,0,0"
+                                            HorizontalOptions="Start" VerticalOptions="Center"
+                                            AutomationProperties.IsInAccessibleTree="False" />
+                                </Grid>
                             </Grid>
                             <Grid x:Name="PracticeCompactActionsGrid" Grid.Column="1" IsVisible="False"
-                                  ColumnDefinitions="Auto,Auto" ColumnSpacing="6">
+                                  ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="6">
                                 <Grid>
                                     <Button x:Name="CompactPracticeSettingsButton" Text="" Padding="0"
                                             WidthRequest="{DynamicResource Density.ControlWidth}"
@@ -96,7 +106,20 @@
                                             HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True"
                                             AutomationProperties.IsInAccessibleTree="False" />
                                 </Grid>
-                                <Button x:Name="MorePracticeActionsButton" Grid.Column="1" Text="⋯"
+                                <Grid Grid.Column="1">
+                                    <Button Text="" Padding="0"
+                                            WidthRequest="{DynamicResource Density.ControlWidth}"
+                                            MinimumWidthRequest="{DynamicResource Density.ControlWidth}"
+                                            SemanticProperties.Description="{localization:Translate PlayerProgress.QuizAction}"
+                                            ToolTipProperties.Text="{localization:Translate PlayerProgress.QuizAction}"
+                                            Style="{StaticResource PracticeToolbarButtonStyle}"
+                                            Clicked="OnPlayerProgressClicked" />
+                                    <controls:ThemedSvgPathIcon Data="{x:Static controls:PlayerBadgeIconPaths.Trophy}"
+                                            FollowWallpaperContrast="True" WidthRequest="18" HeightRequest="18"
+                                            HorizontalOptions="Center" VerticalOptions="Center"
+                                            AutomationProperties.IsInAccessibleTree="False" />
+                                </Grid>
+                                <Button x:Name="MorePracticeActionsButton" Grid.Column="2" Text="⋯"
                                         FontSize="22" FontAutoScalingEnabled="False" Padding="0"
                                         WidthRequest="{DynamicResource Density.ControlWidth}"
                                         MinimumWidthRequest="{DynamicResource Density.ControlWidth}"
@@ -108,6 +131,15 @@
                             <Label x:Name="AiQuestionBankProgressLabel" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0"
                                    IsVisible="False" FontSize="12" LineBreakMode="WordWrap"
                                    TextColor="{DynamicResource WallpaperTextSecondaryColor}" />
+                            <VerticalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="4">
+                                <Label x:Name="PlayerProgressNotice" IsVisible="False" Margin="0,6,0,0"
+                                       FontSize="13" LineBreakMode="WordWrap"
+                                       TextColor="{DynamicResource WallpaperTextPrimaryColor}" />
+                                <Button x:Name="RetryPlayerProgressButton" IsVisible="False" HorizontalOptions="Start"
+                                        Text="{localization:Translate PlayerProgress.RetryAttempt}"
+                                        Style="{StaticResource PracticeToolbarButtonStyle}"
+                                        Clicked="OnRetryPlayerProgressClicked" />
+                            </VerticalStackLayout>
                         </Grid>
                     </Border>
 

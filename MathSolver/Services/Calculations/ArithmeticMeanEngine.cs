@@ -50,7 +50,7 @@ public sealed class ArithmeticMeanEngine
         ValidateValues(values);
 
         int commonScale = values.Max(GetDecimalScale);
-        BigInteger denominator = BigInteger.Pow(10, commonScale);
+        BigInteger denominator = SmallDecimalPowers.Get(commonScale);
         BigInteger numerator = BigInteger.Zero;
 
         foreach (decimal value in values)
@@ -62,9 +62,7 @@ public sealed class ArithmeticMeanEngine
 
             numerator +=
                 unscaledValue *
-                BigInteger.Pow(
-                    10,
-                    commonScale - scale);
+                SmallDecimalPowers.Get(commonScale - scale);
         }
 
         return CreateResult(

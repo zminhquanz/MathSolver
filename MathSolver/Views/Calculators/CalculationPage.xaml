@@ -52,7 +52,7 @@
             <controls:MouseDragScrollView x:Name="CalculationSubTabScrollView" IsTabLayoutEnabled="True" UseUniformSizedTabs="True" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" VerticalScrollBarVisibility="Never" SizeChanged="OnCalculationSubTabGridSizeChanged">
             <Grid
                 x:Name="CalculationSubTabGrid"
-                ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*"
+                ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*"
                 RowDefinitions="Auto"
                 ColumnSpacing="8" RowSpacing="6" Padding="3,2">
 
@@ -136,7 +136,13 @@
                     TextColor="{DynamicResource WallpaperTextSecondaryColor}"
                     Clicked="OnAlgebraicIdentitiesTabClicked" />
 
-                <Button x:Name="MatrixTabButton" Grid.Column="10"
+                <Button x:Name="TrigonometryTabButton" Grid.Column="10"
+                        Text="{localization:Translate Calculation.Tabs.Trigonometry}"
+                        controls:MathNavigationIcon.Key="Calculation.Tabs.Trigonometry"
+                        Style="{StaticResource SolverSubTabButtonStyle}"
+                        TextColor="{DynamicResource WallpaperTextSecondaryColor}"
+                        Clicked="OnTrigonometryTabClicked" />
+                <Button x:Name="MatrixTabButton" Grid.Column="11"
                         Text="{localization:Translate Calculation.Tabs.Matrix}"
                         controls:MathNavigationIcon.Key="Calculation.Tabs.Matrix"
                         Style="{StaticResource SolverSubTabButtonStyle}"
@@ -1037,6 +1043,9 @@
             </Grid>
             <Grid x:Name="AlgebraicIdentitiesTabContent" IsVisible="False">
                 <controls:LazyContentView x:Name="AlgebraicIdentitiesSolverHost" ContentTemplate="{DataTemplate views:AlgebraicIdentitySolverView}" />
+            </Grid>
+            <Grid x:Name="TrigonometryTabContent" IsVisible="False">
+                <controls:LazyContentView x:Name="TrigonometrySolverHost" ContentTemplate="{DataTemplate views:TrigonometrySolverView}" />
             </Grid>
         </Grid>
         <ContentView x:Name="AllCalculationTypesOverlay" Grid.RowSpan="2" ZIndex="100"

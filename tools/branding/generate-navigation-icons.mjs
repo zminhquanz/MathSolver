@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const output = path.join(root, 'MathSolver/Resources/Icons/Navigation');
 const fontPath = path.join(root, 'MathSolver/Resources/Fonts/MathNavigationIcons.ttf');
 const icons = [];
-const updatedIcon = process.argv[2];
+const updatedIcons = new Set(process.argv.slice(2));
 let contours;
 const area = p => p.reduce((sum, a, i) => { const b = p[(i + 1) % p.length]; return sum + a[0]*b[1]-b[0]*a[1]; }, 0);
 function polygon(points, hole = false) {
@@ -155,12 +155,38 @@ icon('algebraic_identities',()=>{
   }
 });
 
+icon('trigonometry',()=>{
+  stroke([[3,20],[21,4],[21,20]],1.8,true);
+  stroke([[16.5,20],[16.5,15.5],[21,15.5]],1.55);
+  stroke([[9,20],[8.8,18.5],[8.2,17.1],[7.4,16.1]],1.55);
+});
+
+icon('identity_expansion',()=>{
+  // Distribution from one factor to two terms.
+  line(3,12,8,12);
+  stroke([[8,12],[14,6],[21,6]]);
+  stroke([[8,12],[14,18],[21,18]]);
+  stroke([[18,3],[21,6],[18,9]]);
+  stroke([[18,15],[21,18],[18,21]]);
+});
+icon('trig_angle',()=>{
+  stroke([[19,4],[3,19],[22,19]]);
+  stroke([[8,14.5],[9.5,15.7],[10.5,17.1],[11,19]],1.65);
+});
+icon('trig_find_angle',()=>{
+  ring(9.5,9.5,6.75,1.75);
+  line(14.5,14.5,21,21);
+  stroke([[11.5,6.5],[6.5,12],[12,12]],1.55);
+});
+
 // Minimal, deterministic TrueType writer. The font is only a transport for our
 // SVG outlines: native FontImageSource can tint every glyph to exact TextColor.
-if (updatedIcon) {
-  if (!icons.some(icon => icon.name === updatedIcon)) throw new Error(`Unknown icon: ${updatedIcon}`);
+if (updatedIcons.size) {
+  for (const iconName of updatedIcons) {
+    if (!icons.some(icon => icon.name === iconName)) throw new Error(`Unknown icon: ${iconName}`);
+  }
   for (const icon of icons) {
-    if (icon.name !== updatedIcon)
+    if (!updatedIcons.has(icon.name))
       icon.contours = svgContours(await fs.readFile(path.join(output, icon.name + '.svg'), 'utf8'));
   }
 }
@@ -203,9 +229,9 @@ const font=cat(u32(0x10000),u16(tables.length),u16(power*16),u16(Math.log2(power
 font.writeUInt32BE((0xb1b0afba-checksum(font))>>>0,records.find(r=>r.tag==='head').offset+8);
 await fs.mkdir(output,{recursive:true});
 for(const icon of icons) {
-  if (updatedIcon && icon.name !== updatedIcon) continue;
+  if (updatedIcons.size && !updatedIcons.has(icon.name)) continue;
   const d=icon.contours.map(p=>'M'+p.map(v=>v.join(' ')).join('L')+'Z').join('');
   await fs.writeFile(path.join(output,icon.name+'.svg'),`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="${d}"/></svg>\n`);
 }
 await fs.writeFile(fontPath,font);
-console.log(`Generated ${updatedIcon ? 1 : icons.length} SVG icons and ${font.length}-byte vector font.`);
+console.log(`Generated ${updatedIcons.size || icons.length} SVG icons and ${font.length}-byte vector font.`);
