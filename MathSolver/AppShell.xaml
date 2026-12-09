@@ -71,6 +71,23 @@
                 HorizontalOptions="End"
                 VerticalOptions="Center">
 
+                <Grid WidthRequest="48" HeightRequest="48" VerticalOptions="Center">
+                    <ImageButton x:Name="NotebookButton"
+                        AutomationId="OpenCalculationNotebook"
+                        WidthRequest="48" HeightRequest="48"
+                        Padding="0" BorderWidth="1" CornerRadius="24"
+                        SemanticProperties.Description="{localization:Translate Notebook.Title}"
+                        ToolTipProperties.Text="{localization:Translate Notebook.Title}"
+                        HorizontalOptions="Fill" VerticalOptions="Fill"
+                        BackgroundColor="Transparent"
+                        Clicked="OnNotebookClicked" />
+                    <controls:ThemedSvgPathIcon x:Name="NotebookButtonIcon"
+                        Data="{x:Static controls:NotebookIconPath.Outline}"
+                        AutomationProperties.IsInAccessibleTree="False"
+                        WidthRequest="22" HeightRequest="22" Scale="0.833333"
+                        HorizontalOptions="Center" VerticalOptions="Center" />
+                </Grid>
+
                 <Grid
                     x:Name="SettingsButtonHost"
                     WidthRequest="48"

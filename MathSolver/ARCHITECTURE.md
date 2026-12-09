@@ -104,6 +104,12 @@ and how to add translations. [Wallpaper](Services/Wallpaper/LiveWallpaperManager
 owns the background lifecycle. Imported H.264 MP4 wallpapers are capped at
 120 seconds, and Android limits decoded frames to 3,686,400 pixels.
 
+[Calculation Notebook](Views/Notebooks/NotebookPage.cs) is a Shell destination with
+device-local, [versioned documents](Services/Notebooks/NotebookStore.cs). Each
+expression uses the shared composite engine. Graphs reuse the algebraic parser
+for single-variable polynomials and store the plot source and domain. Each block
+is evaluated on request.
+
 ## Build & Distribution
 
 See [Build from source](../README.md#build-from-source) for the SDK and build

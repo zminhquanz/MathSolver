@@ -90,16 +90,18 @@ public sealed class RationalExpressionEngine
         return Regex.Replace(normalized, @"\s*×\s*", " × ").Trim();
     }
 
-    public static string FormatApproximation(Value value)
+    public static string FormatApproximation(Value value) => FormatApproximation(value, CultureInfo.CurrentCulture);
+
+    internal static string FormatApproximation(Value value, CultureInfo culture)
     {
         if (value.Numerator.IsZero) return "0";
         double logarithm = BigInteger.Log10(BigInteger.Abs(value.Numerator)) - BigInteger.Log10(value.Denominator);
         if (logarithm is >= -300 and <= 300)
-            return (value.Numerator.Sign * Math.Pow(10, logarithm)).ToString("G12", CultureInfo.CurrentCulture);
+            return (value.Numerator.Sign * Math.Pow(10, logarithm)).ToString("G12", culture);
 
         int exponent = (int)Math.Floor(logarithm);
         double mantissa = value.Numerator.Sign * Math.Pow(10, logarithm - exponent);
-        return mantissa.ToString("G12", CultureInfo.CurrentCulture) + "e" + exponent.ToString(CultureInfo.InvariantCulture);
+        return mantissa.ToString("G12", culture) + "e" + exponent.ToString(CultureInfo.InvariantCulture);
     }
 
     public bool TryEvaluate(string? text, out ReducedFraction value, out bool hasOperation, bool preferDecimalNotation = false,

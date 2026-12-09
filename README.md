@@ -28,6 +28,9 @@ Get the **Android ARM64 APK** or the **Windows x64 ZIP** from the
   and roots, and matrix calculations. Plot linear and quadratic equations,
   use diagrams to solve plane and solid geometry problems, and export large
   power results as TXT.
+- **Notebook.** Open **Notebook** in the app header to keep notes, calculations,
+  worked results, and polynomial graphs together. Save and reopen named
+  notebooks on the device.
 - **Math Puzzles.** Pick a topic or a mixed set, choose a difficulty from one
   to five stars, and answer true/false, multiple-choice or written questions.
   The app grades your work and shows the solution. A local AI model can

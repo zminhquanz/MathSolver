@@ -93,6 +93,7 @@ var tests = new (string Name, Action Run)[]
     ("Number theory grade-six prime factor lessons", PuzzleTests.CheckPrimeFactorLessons),
     ("Fraction live preview without formatting exceptions", PuzzleTests.CheckFractionLivePreview),
     ("Shared rational expressions and worked steps", PuzzleTests.CheckRationalExpressions),
+    ("Calculation notebook math, plot and storage", PuzzleTests.CheckCalculationNotebook),
     ("Function graph SIMD linear endpoints and parabola regression", PuzzleTests.CheckFunctionGraphSimd),
     ("NTT kernel execution and AVX-512 exact results", PuzzleTests.CheckNttKernelExecution),
     ("Power diagnostics phase boundaries and stage percentages", PuzzleTests.CheckPowerDiagnostics),

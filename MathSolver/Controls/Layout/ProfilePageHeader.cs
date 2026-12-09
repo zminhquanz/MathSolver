@@ -4,7 +4,7 @@ namespace MathSolver.Controls;
 
 internal static class ProfilePageHeader
 {
-    internal static void Attach(ContentPage page, string iconData, string titleKey, string subtitleKey)
+    internal static Button Attach(ContentPage page, string iconData, string titleKey, string subtitleKey, Action? backRequested = null)
     {
         Shell.SetNavBarIsVisible(page, true);
         Shell.SetBackButtonBehavior(page, new BackButtonBehavior { IsVisible = false });
@@ -14,6 +14,7 @@ internal static class ProfilePageHeader
         back.SetBinding(SemanticProperties.DescriptionProperty, Translation("PlayerProgress.Back"));
         back.Clicked += async (_, _) =>
         {
+            if (backRequested is not null) { backRequested(); return; }
             if (!back.IsEnabled || Shell.Current is not { } shell || shell.CurrentPage != page) return;
             back.IsEnabled = false;
             try { await shell.GoToAsync(".."); }
@@ -38,6 +39,7 @@ internal static class ProfilePageHeader
         header.Add(Icon(iconData, 24), 1);
         header.Add(text, 2);
         Shell.SetTitleView(page, header);
+        return back;
     }
 
     private static ThemedSvgPathIcon Icon(string data, double size)

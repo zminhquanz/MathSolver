@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "sourceCulture": "vi-VN",
   "translationGroups": {
+    "Notebook": "Local calculation notebook with notes, expressions, results and polynomial graphs.",
     "Trigonometry": "Grade 9 acute angles, right triangle formulas and calculations.",
     "PlayerProgress": "Local player profiles, quiz statistics and achievements.",
     "NumberTheory": "Solve > Number theory: exact GCD/LCM and Euclidean worked steps.",

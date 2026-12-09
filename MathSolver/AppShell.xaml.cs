@@ -127,6 +127,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(nameof(DataManagementPage), typeof(DataManagementPage));
         Routing.RegisterRoute(nameof(PlayerProfilesPage), typeof(PlayerProfilesPage));
         Routing.RegisterRoute(nameof(QuizAchievementsPage), typeof(QuizAchievementsPage));
+        Routing.RegisterRoute(nameof(NotebookPage), typeof(NotebookPage));
 
         // Chặn navigation ở cấp Shell trước khi native TabBar commit route.
         // IsEnabled trên ShellContent không đủ tin cậy trên WinUI: native tab
@@ -215,6 +216,7 @@ public partial class AppShell : Shell
 
         SettingsButton.IsEnabled = !isLocked;
         SettingsButton.InputTransparent = isLocked;
+        UpdateNotebookButtonAvailability();
     }
 
     private void SetMainTabEnabled(
@@ -291,6 +293,14 @@ public partial class AppShell : Shell
                 isCurrentTab;
         }
 #endif
+    }
+
+    private async void OnNotebookClicked(object? sender, EventArgs e)
+    {
+        if (IsMainInteractionLocked || !NotebookButton.IsEnabled || !IsMainTabPage(CurrentPage)) return;
+        NotebookButton.IsEnabled = false;
+        try { await GoToAsync(nameof(NotebookPage)); }
+        finally { UpdateNotebookButtonAvailability(); }
     }
 
     private async void OnSettingsClicked(
@@ -1386,7 +1396,15 @@ public partial class AppShell : Shell
             visible && !IsMainInteractionLocked;
         SettingsButton.InputTransparent =
             !visible || IsMainInteractionLocked;
+        UpdateNotebookButtonAvailability();
 
+    }
+
+    private void UpdateNotebookButtonAvailability()
+    {
+        bool enabled = !IsMainInteractionLocked && !TitleActionButtons.InputTransparent;
+        NotebookButton.IsEnabled = enabled;
+        NotebookButton.InputTransparent = !enabled;
     }
 
     private void SetShellChromeDimmed(
